@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toll Plaza Management System</title>
+<style>
+  :root {
+    --bg: #eef1f5;
+    --panel: #ffffff;
+    --ink: #1c2530;
+    --muted: #5f6b78;
+    --line: #d9dfe6;
+    --accent: #1f4e79;
+    --accent-2: #2f7d5b;
+    --warn: #b7791f;
+    --danger: #a4262c;
+    --open: #2f7d5b;
+    --closed: #a4262c;
+    --mono: Consolas, Menlo, monospace;
+    --radius: 6px;
+    --shadow: 0 1px 3px rgba(20,30,40,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; }
+
+  /* ---------- Layout ---------- */
+  .app { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+  aside { background: #17324d; color: #dfe8f1; padding: 18px 0; display: flex; flex-direction: column; }
+  .brand { padding: 0 18px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .brand h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .02em; }
+  .brand p { margin: 4px 0 0; font-size: 12px; opacity: .7; }
+  .menu { list-style: none; margin: 10px 0; padding: 0; }
+  .menu button {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 18px;
+    background: none; border: none; color: inherit; text-align: left; cursor: pointer; font-size: 14px;
+    transition: background .2s, padding-left .2s;
+  }
+  .menu button:hover { background: rgba(255,255,255,.07); padding-left: 24px; }
+  .menu button.active { background: rgba(255,255,255,.14); box-shadow: inset 3px 0 0 #7fc1a0; }
+  .menu .ico { width: 18px; text-align: center; opacity: .85; font-family: var(--mono); font-size: 12px; }
+  .menu .badge { margin-left: auto; background: var(--danger); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; display: none; }
+  .menu .badge.show { display: inline-block; animation: pulse 1.2s infinite; }
+  .side-foot { margin-top: auto; padding: 14px 18px; font-size: 12px; opacity: .7; border-top: 1px solid rgba(255,255,255,.12); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .topbar .title { font-size: 18px; font-weight: 600; }
+  .clock { font-family: var(--mono); font-size: 16px; color: var(--accent); }
+  .content { padding: 20px 22px; flex: 1; }
+
+  .view { display: none; animation: fadeUp .35s ease both; }
+  .view.active { display: block; }
+
+  /* ---------- Components ---------- */
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); transition: transform .2s, box-shadow .2s; }
+  .panel:hover { box-shadow: 0 4px 12px rgba(20,30,40,.1); }
+  .panel h2 { font-size: 13px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+  .panel.wide { grid-column: 1 / -1; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); animation: fadeUp .5s ease both; }
+  .kpi .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .v { font-family: var(--mono); font-size: 24px; font-weight: 700; margin-top: 6px; transition: color .3s; }
+  .kpi .v.bump { animation: bump .4s ease; }
+
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #c3cbd4; border-radius: 4px; font-size: 14px; background: #fff; color: var(--ink); font-family: inherit; transition: border-color .2s, box-shadow .2s; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31,78,121,.15); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; background: var(--accent); color: #fff; transition: transform .12s, filter .2s, box-shadow .2s; }
+  .btn:hover { filter: brightness(1.08); box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid #c3cbd4; }
+  .btn.ok { background: var(--open); }
+  .btn.warn { background: var(--warn); }
+  .btn.danger { background: var(--danger); }
+  .btn.big { padding: 16px 18px; font-size: 16px; font-weight: 600; width: 100%; }
+  .btn.pulse { animation: pulse 1.4s infinite; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > .grow { flex: 1; min-width: 140px; }
+
+  .notice { margin-top: 10px; padding: 9px 12px; font-size: 13px; border-radius: 4px; display: none; animation: fadeUp .25s ease; }
+  .notice.ok { display: block; background: #e6f3ec; color: var(--open); border: 1px solid #c3e0cf; }
+  .notice.err { display: block; background: #f7e6e7; color: var(--closed); border: 1px solid #e8c3c6; }
+  .notice.warn { display: block; background: #fbf1df; color: #8a5a10; border: 1px solid #ecd6a6; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 8px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td { border-bottom: 1px solid #eef1f4; padding: 8px 6px; }
+  tr { transition: background .2s; }
+  tbody tr:hover { background: #f7fafc; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  .mono { font-family: var(--mono); }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .chip.open { background: #e6f3ec; color: var(--open); }
+  .chip.closed { background: #f7e6e7; color: var(--closed); }
+  .chip.warn { background: #fbf1df; color: #8a5a10; }
+  .chip.info { background: #e4edf6; color: var(--accent); }
+
+  /* ---------- Vehicle class buttons ---------- */
+  .vtypes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 4px; }
+  .vtypes button { padding: 14px 10px; border: 1px solid #c3cbd4; background: #fff; border-radius: 4px; cursor: pointer; text-align: left; font-size: 14px; color: var(--ink); transition: all .2s; }
+  .vtypes button:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+  .vtypes button small { display: block; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+  .vtypes button.sel { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: #f0f5fa; }
+  .due { margin: 16px 0 12px; padding: 14px; background: #f6f8fa; border: 1px solid var(--line); border-radius: 4px; display: flex; justify-content: space-between; align-items: baseline; }
+  .due .amt { font-family: var(--mono); font-size: 28px; font-weight: 700; transition: transform .25s; display: inline-block; }
+  .due .amt.flip { animation: flip .35s ease; }
+
+  /* ---------- Lanes ---------- */
+  .lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .lane { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: #fff; transition: border-color .3s, box-shadow .3s; position: relative; overflow: hidden; }
+  .lane.is-open { border-color: #bfdccb; }
+  .lane.is-closed { border-color: #e8c3c6; background: #fdf8f8; }
+  .lane h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .barrier { height: 18px; background: repeating-linear-gradient(45deg, #e0a526 0 10px, #222 10px 20px); border-radius: 2px; transform-origin: left center; transition: transform .6s cubic-bezier(.3,1.4,.5,1); margin: 8px 0; }
+  .lane.is-closed .barrier { transform: rotate(-70deg) scaleX(.9); }
+  .lane .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .lane .controls { display: flex; gap: 6px; margin-top: 10px; }
+  .lane .controls button { flex: 1; font-size: 12px; padding: 7px; }
+  .lane.flash { animation: flashBox .6s ease; }
+
+  /* ---------- Map ---------- */
+  .map-wrap { background: #f7f9fb; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; overflow: hidden; }
+  .map-wrap svg { width: 100%; height: auto; display: block; }
+  .map-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .map-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .lg-open::before { background: var(--open); }
+  .lg-closed::before { background: var(--closed); }
+  .lg-road::before { background: #9aa6b2; }
+  .lg-emg::before { background: var(--danger); }
+  .map-lane { transition: fill .4s; cursor: pointer; }
+  .map-lane:hover { opacity: .85; }
+  .map-car { animation: drive 6s linear infinite; }
+  .map-car.stop { animation-play-state: paused; }
+
+  /* ---------- Emergency ---------- */
+  .emg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .emg-btn { border: none; border-radius: var(--radius); padding: 18px; color: #fff; cursor: pointer; text-align: left; transition: transform .15s, box-shadow .2s; font-size: 15px; }
+  .emg-btn small { display: block; opacity: .9; font-size: 12px; margin-top: 4px; font-weight: 400; }
+  .emg-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+  .emg-btn.red { background: var(--danger); }
+  .emg-btn.amber { background: var(--warn); }
+  .emg-btn.blue { background: var(--accent); }
+  .emg-btn.green { background: var(--open); }
+  .alarm-on { animation: alarmBg .8s infinite; }
+  .contact-card { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; transition: background .2s; }
+  .contact-card:hover { background: #f7fafc; }
+  .contact-card .num { font-family: var(--mono); font-weight: 700; font-size: 16px; color: var(--accent); }
+
+  /* ---------- Booth ---------- */
+  .receipt { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    #receipt-print, #receipt-print * { visibility: visible; }
+    #receipt-print { position: absolute; left: 0; top: 0; width: 80mm; font-family: "Courier New", monospace; font-size: 12px; display: block !important; }
+  }
+
+  /* ---------- About ---------- */
+  .about-hero { background: linear-gradient(120deg, #1f4e79, #2f7d5b); color: #fff; border-radius: var(--radius); padding: 26px; margin-bottom: 16px; animation: fadeUp .6s ease both; }
+  .about-hero h2 { margin: 0 0 6px; font-size: 22px; text-transform: none; letter-spacing: 0; color: #fff; }
+  .about-hero p { margin: 0; opacity: .92; }
+  .feature-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 10px; }
+  .feature-list li { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; transition: transform .2s, box-shadow .2s; }
+  .feature-list li:hover { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,.08); }
+  .feature-list strong { display: block; margin-bottom: 4px; }
+
+  /* ---------- Toast ---------- */
+  #toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+  .toast { background: #17324d; color: #fff; padding: 11px 16px; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.25); font-size: 13px; animation: slideIn .3s ease, fadeOut .4s ease 3.2s forwards; min-width: 220px; }
+  .toast.err { background: var(--danger); }
+  .toast.ok { background: var(--open); }
+  .toast.warn { background: var(--warn); }
+
+  /* ---------- Modal ---------- */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,25,35,.5); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+  .modal-bg.show { display: flex; animation: fadeIn .2s ease; }
+  .modal { background: #fff; border-radius: var(--radius); padding: 22px; width: 100%; max-width: 420px; box-shadow: 0 20px 40px rgba(0,0,0,.25); animation: popIn .25s ease; }
+  .modal h3 { margin: 0 0 8px; font-size: 17px; }
+  .modal p { color: var(--muted); margin: 0 0 16px; }
+  .modal .row { justify-content: flex-end; }
+
+  /* ---------- Animations ---------- */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeOut { to { opacity: 0; transform: translateY(6px); } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+  @keyframes flashBox { 0% { box-shadow: 0 0 0 0 rgba(31,78,121,.5); } 100% { box-shadow: 0 0 0 14px rgba(31,78,121,0); } }
+  @keyframes alarmBg { 0%,100% { background: var(--danger); } 50% { background: #d64045; } }
+  @keyframes drive { 0% { transform: translateX(0); } 100% { transform: translateX(560px); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; }
+    aside { flex-direction: row; overflow-x: auto; padding: 8px 0; }
+    .brand, .side-foot { display: none; }
+    .menu { display: flex; margin: 0; }
+    .menu button { white-space: nowrap; padding: 10px 14px; }
+    .menu button:hover { padding-left: 14px; }
+    .vtypes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <aside>
+    <div class="brand">
+      <h1>Toll Plaza</h1>
+      <p>Management System</p>
+    </div>
+    <ul class="menu" id="menu">
+      <li><button class="active" data-view="dashboard"><span class="ico">01</span>Dashboard</button></li>
+      <li><button data-view="booth"><span class="ico">02</span>Booth Counter</button></li>
+      <li><button data-view="lanes"><span class="ico">03</span>Lane Control</button></li>
+      <li><button data-view="map"><span class="ico">04</span>Plaza Map</button></li>
+      <li><button data-view="emergency"><span class="ico">05</span>Emergency<span class="badge" id="emg-badge">LIVE</span></button></li>
+      <li><button data-view="activity"><span class="ico">06</span>Activity Log</button></li>
+      <li><button data-view="report"><span class="ico">07</span>Shift Report</button></li>
+      <li><button data-view="admin"><span class="ico">08</span>Rates and Passes</button></li>
+      <li><button data-view="about"><span class="ico">09</span>About Us</button></li>
+      <li><button data-view="contact"><span class="ico">10</span>Contact</button></li>
+    </ul>
+    <div class="side-foot" id="side-foot"></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="title" id="page-title">Dashboard</div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="kpis">
+          <div class="kpi"><div class="k">Vehicles today</div><div class="v" id="k-count">0</div></div>
+          <div class="kpi"><div class="k">Collected today</div><div class="v" id="k-total">Rs 0</div></div>
+          <div class="kpi"><div class="k">Lanes open</div><div class="v" id="k-lanes">0 / 0</div></div>
+          <div class="kpi"><div class="k">Emergency status</div><div class="v" id="k-emg">Normal</div></div>
+        </div>
+        <div class="grid">
+          <div class="panel">
+            <h2>Quick actions</h2>
+            <div class="row">
+              <button class="btn grow-btn" data-go="booth">Open booth counter</button>
+              <button class="btn ghost" data-go="lanes">Manage lanes</button>
+              <button class="btn ghost" data-go="emergency">Emergency</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Latest activity</h2>
+            <div id="dash-activity"></div>
+          </div>
+          <div class="panel wide">
+            <h2>Lane status at a glance</h2>
+            <div class="lanes" id="dash-lanes"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOOTH -->
+      <section class="view" id="view-booth">
+        <div class="grid">
+          <div class="panel">
+            <h2>Vehicle class</h2>
+            <div class="vtypes" id="vtypes"></div>
+            <label for="plate">Registration number</label>
+            <input id="plate" type="text" maxlength="13" placeholder="GJ01AB1234" autocomplete="off">
+            <label for="lane-sel">Lane</label>
+            <select id="lane-sel"></select>
+            <label for="mode">Payment</label>
+            <select id="mode">
+              <option value="cash">Cash</option>
+              <option value="fastag">FASTag</option>
+              <option value="pass">Monthly pass</option>
+              <option value="exempt">Exempt (official)</option>
+            </select>
+            <div class="due">
+              <span id="due-label" style="color:var(--muted)">Amount due</span>
+              <span class="amt" id="due-amt">Rs 0</span>
+            </div>
+            <button class="btn big" id="collect">Collect and print receipt</button>
+            <div class="notice" id="booth-notice"></div>
+          </div>
+          <div class="panel">
+            <h2>Recent transactions (this lane)</h2>
+            <div id="recent"></div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn ghost" id="undo">Undo last</button>
+            </div>
+            <p style="font-size:12px;color:var(--muted)">Undo removes the most recent receipt on this booth. Use it only for a mistake made just now.</p>
+          </div>
+        </div>
+        <div class="receipt" id="receipt-print"></div>
+      </section>
+
+      <!-- LANES -->
+      <section class="view" id="view-lanes">
+        <div class="panel wide">
+          <h2>Lane control</h2>
+          <p style="color:var(--muted);margin:0 0 14px">Open or close individual lanes. Closed lanes refuse new transactions. Changes are logged.</p>
+          <div class="lanes" id="lane-grid"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn ok" id="open-all">Open all lanes</button>
+            <button class="btn warn" id="close-nonfast">Close all except FASTag</button>
+            <button class="btn danger" id="close-all">Close all lanes</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAP -->
+      <section class="view" id="view-map">
+        <div class="grid">
+          <div class="panel wide">
+            <h2>Plaza layout (schematic)</h2>
+            <div class="map-wrap">
+              <svg viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" aria-label="Toll plaza schematic">
+                <rect x="0" y="0" width="900" height="380" fill="#f7f9fb"/>
+                <!-- approach road -->
+                <rect x="0" y="150" width="260" height="80" fill="#c9d2dc"/>
+                <!-- plaza island -->
+                <rect x="260" y="130" width="380" height="120" rx="8" fill="#e4eaf0"/>
+                <!-- exit road -->
+                <rect x="640" y="150" width="260" height="80" fill="#c9d2dc"/>
+                <text x="20" y="140" font-size="13" fill="#5f6b78">Towards Ahmedabad</text>
+                <text x="700" y="140" font-size="13" fill="#5f6b78">Towards Bhuj</text>
+                <text x="300" y="120" font-size="12" fill="#5f6b78">Toll plaza</text>
+
+                <g id="svg-lanes"></g>
+
+                <!-- office and emergency points -->
+                <rect x="420" y="20" width="110" height="46" rx="6" fill="#1f4e79"/>
+                <text x="475" y="48" font-size="13" fill="#fff" text-anchor="middle">Control room</text>
+                <rect x="420" y="300" width="110" height="46" rx="6" fill="#a4262c"/>
+                <text x="475" y="328" font-size="13" fill="#fff" text-anchor="middle">Medical bay</text>
+                <line x1="475" y1="66" x2="475" y2="130" stroke="#9aa6b2" stroke-dasharray="4 4"/>
+                <line x1="475" y1="250" x2="475" y2="300" stroke="#9aa6b2" stroke-dasharray="4 4"/>
+
+                <!-- moving car -->
+                <g class="map-car" id="svg-car">
+                  <rect x="-18" y="-7" width="36" height="14" rx="4" fill="#17324d"/>
+                </g>
+              </svg>
+            </div>
+            <div class="map-legend">
+              <span class="lg-open">Open lane</span>
+              <span class="lg-closed">Closed lane</span>
+              <span class="lg-road">Road</span>
+              <span class="lg-emg">Emergency point</span>
+            </div>
+            <p style="font-size:12px;color:var(--muted)">Click a lane on the map to open or close it. This is a schematic, not to scale. Replace the labels with your plaza's real names and distances.</p>
+          </div>
+          <div class="panel">
+            <h2>Points of interest</h2>
+            <table>
+              <tbody>
+                <tr><td>Control room</td><td class="num">Lane 0</td></tr>
+                <tr><td>Medical bay</td><td class="num">Near island</td></tr>
+                <tr><td>Fuel and services</td><td class="num">Km 0.4</td></tr>
+                <tr><td>Restrooms</td><td class="num">Km 0.2</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- EMERGENCY -->
+      <section class="view" id="view-emergency">
+        <div class="panel wide" id="emg-panel">
+          <h2>Emergency controls</h2>
+          <div class="emg-grid">
+            <button class="emg-btn red" id="btn-alarm">Raise alarm<small>Alerts all staff and logs the event</small></button>
+            <button class="emg-btn amber" id="btn-clear">Clear emergency<small>Ends the current emergency</small></button>
+            <button class="emg-btn red" id="btn-closeall">Close all lanes<small>Stops traffic through the plaza</small></button>
+            <button class="emg-btn green" id="btn-openall">Reopen all lanes<small>Returns lanes to service</small></button>
+            <button class="emg-btn blue" id="btn-incident">Log incident<small>Record accident, breakdown or damage</small></button>
+            <button class="emg-btn amber" id="btn-medical">Medical help<small>Notify the medical bay</small></button>
+          </div>
+          <div class="notice" id="emg-notice"></div>
+        </div>
+
+        <div class="grid" style="margin-top:16px">
+          <div class="panel">
+            <h2>Emergency contacts</h2>
+            <div class="contact-card"><div><strong>Police</strong><div class="small" style="color:var(--muted)">Dial in case of crime or danger</div></div><span class="num">100</span></div>
+            <div class="contact-card"><div><strong>Ambulance</strong><div class="small" style="color:var(--muted)">Medical emergency</div></div><span class="num">108</span></div>
+            <div class="contact-card"><div><strong>Fire</strong><div class="small" style="color:var(--muted)">Fire or smoke</div></div><span class="num">101</span></div>
+            <div class="contact-card"><div><strong>National emergency</strong><div class="small" style="color:var(--muted)">Single number, all services</div></div><span class="num">112</span></div>
+            <div class="contact-card"><div><strong>NHAI helpline</strong><div class="small" style="color:var(--muted)">Highway assistance and toll issues</div></div><span class="num">1033</span></div>
+            <p style="font-size:12px;color:var(--muted)">Replace these with your plaza's own supervisor and control room numbers.</p>
+          </div>
+          <div class="panel">
+            <h2>Emergency state</h2>
+            <div id="emg-state"></div>
+            <h2 style="margin-top:16px">Safety checklist</h2>
+            <ul style="margin:0;padding-left:18px;line-height:1.9">
+              <li>Keep the lane barrier clear of vehicles</li>
+              <li>Keep the fire extinguisher at each booth charged</li>
+              <li>Keep first-aid kit stocked</li>
+              <li>Staff wear reflective vests on the carriageway</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVITY -->
+      <section class="view" id="view-activity">
+        <div class="panel wide">
+          <h2>Activity log</h2>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Time</th><th>Type</th><th>Details</th></tr></thead>
+              <tbody id="act-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORT -->
+      <section class="view" id="view-report">
+        <div class="panel wide">
+          <h2>Shift summary</h2>
+          <div class="kpis">
+            <div class="kpi"><div class="k">Vehicles</div><div class="v" id="st-count">0</div></div>
+            <div class="kpi"><div class="k">Collected</div><div class="v" id="st-total">Rs 0</div></div>
+            <div class="kpi"><div class="k">Exempt or pass</div><div class="v" id="st-free">0</div></div>
+          </div>
+          <div class="grid">
+            <div>
+              <h2 style="margin-top:6px">By vehicle class</h2>
+              <table><thead><tr><th>Class</th><th class="num">Count</th><th class="num">Rs</th></tr></thead><tbody id="rep-class"></tbody></table>
+            </div>
+            <div>
+              <h2 style="margin-top:6px">By payment mode</h2>
+              <table><thead><tr><th>Mode</th><th class="num">Count</th><th class="num">Rs</th></tr></thead><tbody id="rep-mode"></tbody></table>
+            </div>
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn" id="export">Export CSV</button>
+            <button class="btn danger" id="close-shift">Close shift and clear</button>
+          </div>
+          <div class="notice" id="report-notice"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN -->
+      <section class="view" id="view-admin">
+        <div class="grid">
+          <div class="panel">
+            <h2>Toll rates (Rs per crossing)</h2>
+            <div id="rates-form"></div>
+            <label for="fastag-disc">FASTag discount (%)</label>
+            <input id="fastag-disc" type="number" min="0" max="100">
+            <label for="booth-name">Booth name</label>
+            <input id="booth-name" type="text" maxlength="40">
+            <label for="operator">Operator name</label>
+            <input id="operator" type="text" maxlength="40">
+            <div class="row" style="margin-top:12px"><button class="btn" id="save-rates">Save settings</button></div>
+            <div class="notice" id="rates-notice"></div>
+          </div>
+          <div class="panel">
+            <h2>Monthly pass holders</h2>
+            <label for="pass-plate">Registration number</label>
+            <div class="row">
+              <input class="grow" id="pass-plate" type="text" maxlength="13" placeholder="GJ01AB1234" autocomplete="off">
+              <button class="btn" id="add-pass">Add</button>
+            </div>
+            <div id="pass-list" style="margin-top:12px"></div>
+            <div class="notice" id="pass-notice"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="view" id="view-about">
+        <div class="about-hero">
+          <h2>Toll Plaza Management System</h2>
+          <p>One screen for the booth, the lanes, the emergency response and the shift report, designed to keep traffic moving and staff safe.</p>
+        </div>
+        <div class="panel wide">
+          <h2>What this system does</h2>
+          <ul class="feature-list">
+            <li><strong>Booth counter</strong>Fee calculation by vehicle class and payment mode, with receipts.</li>
+            <li><strong>Lane control</strong>Open and close lanes with an animated barrier and a live status board.</li>
+            <li><strong>Plaza map</strong>A schematic of the plaza. Click a lane to change its status.</li>
+            <li><strong>Emergency</strong>Alarm, close-all, medical call and incident logging in one place.</li>
+            <li><strong>Activity log</strong>Every action is recorded with a time stamp.</li>
+            <li><strong>Shift report</strong>Totals by class and mode, with CSV export.</li>
+            <li><strong>Rates and passes</strong>Change toll rates and manage monthly pass holders.</li>
+            <li><strong>Saved locally</strong>Data stays in this browser between visits.</li>
+          </ul>
+        </div>
+        <div class="panel wide" style="margin-top:16px">
+          <h2>Version</h2>
+          <p style="margin:0;color:var(--muted)">Version 3.0. Built as a single file for browser and Android wrapper use. Integrations such as FASTag, cameras and payment gateways are planned for a later release.</p>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section class="view" id="view-contact">
+        <div class="grid">
+          <div class="panel">
+            <h2>Send a message</h2>
+            <label for="c-name">Your name</label>
+            <input id="c-name" type="text" maxlength="60">
+            <label for="c-email">Email</label>
+            <input id="c-email" type="email" maxlength="80">
+            <label for="c-topic">Topic</label>
+            <select id="c-topic">
+              <option>General enquiry</option>
+              <option>Report a fault</option>
+              <option>Pass renewal</option>
+              <option>Rate query</option>
+              <option>Other</option>
+            </select>
+            <label for="c-msg">Message</label>
+            <textarea id="c-msg" maxlength="600"></textarea>
+            <div class="row" style="margin-top:12px"><button class="btn" id="send-msg">Send</button></div>
+            <div class="notice" id="contact-notice"></div>
+          </div>
+          <div class="panel">
+            <h2>Contact details</h2>
+            <table>
+              <tbody>
+                <tr><td>Plaza office</td><td class="num">Your plaza address</td></tr>
+                <tr><td>Phone</td><td class="num">Your office number</td></tr>
+                <tr><td>Email</td><td class="num">Your support email</td></tr>
+                <tr><td>Hours</td><td class="num">24 x 7</td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:12px;color:var(--muted);margin-top:12px">Edit these details in the code to show your own plaza's information.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Confirm</h3>
+    <p id="modal-text"></p>
+    <div class="row">
+      <button class="btn ghost" id="modal-no">Cancel</button>
+      <button class="btn" id="modal-yes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Storage and defaults ---------- */
+  const KEY = "tollplaza.v3";
+  const DEFAULTS = {
+    boothName: "Booth 1",
+    operator: "Operator",
+    rates: { car: 50, lcv: 80, bus: 160, heavy: 250 },
+    labels: { car: "Car / Jeep", lcv: "LCV / Van", bus: "Bus / Truck", heavy: "Heavy vehicle" },
+    fastagDiscount: 10,
+    passes: [],
+    txns: [],
+    counter: 0,
+    lanes: [
+      { id: 1, name: "Lane 1", type: "mixed", open: true },
+      { id: 2, name: "Lane 2", type: "mixed", open: true },
+      { id: 3, name: "Lane 3", type: "fastag", open: true },
+      { id: 4, name: "Lane 4", type: "fastag", open: true },
+      { id: 5, name: "Lane 5", type: "cash", open: true }
+    ],
+    emergency: { active: false, since: null, reason: "" },
+    activity: [],
+    incidents: []
+  };
+
+  let state = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
+      return Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(raw));
+    } catch (e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  /* ---------- Helpers ---------- */
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => "Rs " + Number(n).toLocaleString("en-IN");
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const normPlate = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const PLATE_RE = /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$/;
+  const MODE_NAMES = { cash: "Cash", fastag: "FASTag", pass: "Monthly pass", exempt: "Exempt" };
+  const todayKey = () => new Date().toISOString().slice(0, 10);
+
+  function stamp() {
+    const d = new Date();
+    return { date: todayKey(), time: d.toTimeString().slice(0, 8),
+      display: d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) };
+  }
+
+  function feeFor(cls, mode) {
+    const base = state.rates[cls];
+    if (mode === "exempt" || mode === "pass") return 0;
+    if (mode === "fastag") return Math.round(base * (1 - state.fastagDiscount / 100));
+    return base;
+  }
+
+  function log(type, details) {
+    const s = stamp();
+    state.activity.unshift({ time: s.display, type: type, details: details });
+    if (state.activity.length > 300) state.activity.length = 300;
+    save();
+  }
+
+  function toast(text, kind) {
+    const t = document.createElement("div");
+    t.className = "toast " + (kind || "");
+    t.textContent = text;
+    $("toasts").appendChild(t);
+    setTimeout(() => t.remove(), 3700);
+  }
+
+  function notice(el, text, kind) {
+    el.textContent = text;
+    el.className = "notice " + kind;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = "notice"; el.textContent = ""; }, 4200);
+  }
+
+  function bump(el) {
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+  }
+
+  /* ---------- Modal ---------- */
+  function confirmBox(title, text, onYes, kind) {
+    $("modal-title").textContent = title;
+    $("modal-text").textContent = text;
+    const yes = $("modal-yes");
+    yes.className = "btn " + (kind || "");
+    const modal = $("modal");
+    modal.classList.add("show");
+    const close = () => { modal.classList.remove("show"); yes.onclick = null; };
+    yes.onclick = () => { close(); onYes(); };
+    $("modal-no").onclick = close;
+  }
+
+  /* ---------- Navigation ---------- */
+  const TITLES = { dashboard: "Dashboard", booth: "Booth Counter", lanes: "Lane Control", map: "Plaza Map",
+    emergency: "Emergency", activity: "Activity Log", report: "Shift Report", admin: "Rates and Passes",
+    about: "About Us", contact: "Contact" };
+
+  function show(view) {
+    document.querySelectorAll(".menu button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const sec = $("view-" + view);
+    sec.classList.add("active");
+    $("page-title").textContent = TITLES[view];
+    if (view === "dashboard") renderDashboard();
+    if (view === "booth") { renderLaneSelect(); renderRecent(); }
+    if (view === "lanes") renderLanes();
+    if (view === "map") renderMap();
+    if (view === "emergency") renderEmergency();
+    if (view === "activity") renderActivity();
+    if (view === "report") renderReport();
+    if (view === "admin") renderAdmin();
+  }
+
+  document.querySelectorAll(".menu button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => show(b.dataset.go)));
+
+  /* ---------- Clock ---------- */
+  function tick() {
+    const d = new Date();
+    $("clock").textContent = d.toLocaleTimeString("en-IN", { hour12: false });
+  }
+  setInterval(tick, 1000); tick();
+
+  /* ---------- Lanes ---------- */
+  function openLanes() { return state.lanes.filter(l => l.open).length; }
+
+  function laneCard(l) {
+    const today = state.txns.filter(t => t.lane === l.id).length;
+    return '<div class="lane ' + (l.open ? "is-open" : "is-closed") + '" id="lane-' + l.id + '">' +
+      '<h3>' + esc(l.name) + ' <span class="chip ' + (l.open ? "open" : "closed") + '">' + (l.open ? "OPEN" : "CLOSED") + '</span></h3>' +
+      '<div class="barrier"></div>' +
+      '<div class="meta">' + esc(typeLabel(l.type)) + ' lane · ' + today + ' today</div>' +
+      '<div class="controls"><button class="btn ' + (l.open ? "danger" : "ok") + '" data-toggle="' + l.id + '">' +
+      (l.open ? "Close" : "Open") + '</button><button class="btn ghost" data-type="' + l.id + '">Change type</button></div>' +
+      '</div>';
+  }
+
+  function typeLabel(t) { return { mixed: "Mixed", fastag: "FASTag", cash: "Cash" }[t] || t; }
+
+  function renderLanes() {
+    $("lane-grid").innerHTML = state.lanes.map(laneCard).join("");
+    $("lane-grid").querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", () => toggleLane(Number(b.dataset.toggle))));
+    $("lane-grid").querySelectorAll("[data-type]").forEach(b => b.addEventListener("click", () => cycleType(Number(b.dataset.type))));
+    renderDashboardLanes();
+  }
+
+  function toggleLane(id) {
+    const l = state.lanes.find(x => x.id === id);
+    if (!l) return;
+    l.open = !l.open;
+    save();
+    log("Lane", l.name + (l.open ? " opened" : " closed"));
+    renderLanes(); renderLaneSelect(); renderDashboard(); renderMap();
+    flash("lane-" + id);
+    toast(l.name + (l.open ? " is open" : " is closed"), l.open ? "ok" : "warn");
+  }
+
+  function cycleType(id) {
+    const l = state.lanes.find(x => x.id === id);
+    const order = ["mixed", "fastag", "cash"];
+    l.type = order[(order.indexOf(l.type) + 1) % order.length];
+    save(); log("Lane", l.name + " type set to " + typeLabel(l.type));
+    renderLanes(); renderLaneSelect();
+  }
+
+  function flash(elId) {
+    const el = $(elId);
+    if (!el) return;
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+
+  function setAllLanes(predicate, open, label) {
+    state.lanes.forEach(l => { if (predicate(l)) l.open = open; });
+    save(); log("Lane", label);
+    renderLanes(); renderLaneSelect(); renderDashboard(); renderMap();
+  }
+
+  $("open-all").addEventListener("click", () => setAllLanes(() => true, true, "All lanes opened"));
+  $("close-all").addEventListener("click", () => confirmBox("Close all lanes?", "No vehicles will be processed until lanes reopen.", () => setAllLanes(() => true, false, "All lanes closed"), "danger"));
+  $("close-nonfast").addEventListener("click", () => setAllLanes(l => l.type !== "fastag", false, "Non-FASTag lanes closed"));
+
+  function renderLaneSelect() {
+    const sel = $("lane-sel");
+    const cur = sel.value;
+    sel.innerHTML = state.lanes.map(l =>
+      '<option value="' + l.id + '"' + (l.open ? "" : " disabled") + '>' + esc(l.name) + " (" + typeLabel(l.type) + ")" + (l.open ? "" : " - closed") + "</option>").join("");
+    if (cur && state.lanes.find(l => String(l.id) === cur && l.open)) sel.value = cur;
+  }
+
+  /* ---------- Booth ---------- */
+  let selectedCls = "car";
+
+  function renderClassButtons() {
+    const wrap = $("vtypes");
+    wrap.innerHTML = "";
+    Object.keys(state.rates).forEach(cls => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = cls === selectedCls ? "sel" : "";
+      b.innerHTML = esc(state.labels[cls]) + "<small>" + money(state.rates[cls]) + "</small>";
+      b.addEventListener("click", () => { selectedCls = cls; renderClassButtons(); updateDue(); });
+      wrap.appendChild(b);
+    });
+  }
+
+  function updateDue() {
+    const mode = $("mode").value;
+    const fee = feeFor(selectedCls, mode);
+    const el = $("due-amt");
+    el.textContent = money(fee);
+    el.classList.remove("flip"); void el.offsetWidth; el.classList.add("flip");
+    const labels = { cash: "Amount due (cash)", fastag: "Amount due (FASTag)", pass: "Monthly pass, no charge", exempt: "Exempt, no charge" };
+    $("due-label").textContent = labels[mode];
+  }
+
+  function renderRecent() {
+    const laneId = Number($("lane-sel").value) || 1;
+    const list = state.txns.filter(t => t.lane === laneId).slice(-8).reverse();
+    const box = $("recent");
+    if (!list.length) { box.innerHTML = '<div class="empty">No transactions on this lane yet.</div>'; return; }
+    box.innerHTML = '<table><thead><tr><th>No.</th><th>Time</th><th>Class</th><th>Mode</th><th class="num">Rs</th></tr></thead><tbody>' +
+      list.map(t => "<tr><td>" + t.no + "</td><td>" + esc(t.display) + "</td><td>" + esc(state.labels[t.cls]) +
+        "</td><td>" + MODE_NAMES[t.mode] + '</td><td class="num">' + t.fee + "</td></tr>").join("") + "</tbody></table>";
+  }
+
+  function printReceipt(t) {
+    const r = $("receipt-print");
+    r.innerHTML = "<div style='text-align:center'><b>TOLL PLAZA</b><br>" + esc(state.boothName) + "<br>----------------------------</div>" +
+      "<div>Receipt No : " + t.no + "<br>Date/Time : " + esc(t.display) + "<br>Operator : " + esc(state.operator) +
+      "<br>Lane : " + esc(laneName(t.lane)) + "<br>Class : " + esc(state.labels[t.cls]) + "<br>Reg. No : " + esc(t.plate || "-") +
+      "<br>Mode : " + MODE_NAMES[t.mode] + "<br>----------------------------<br><b>Amount : " + money(t.fee) + "</b></div>";
+    r.style.display = "block";
+    window.print();
+    r.style.display = "none";
+  }
+
+  function laneName(id) { const l = state.lanes.find(x => x.id === id); return l ? l.name : "-"; }
+
+  $("mode").addEventListener("change", updateDue);
+  $("lane-sel").addEventListener("change", renderRecent);
+  $("plate").addEventListener("input", (e) => {
+    const p = e.target.selectionStart;
+    e.target.value = e.target.value.toUpperCase();
+    e.target.setSelectionRange(p, p);
+  });
+
+  $("collect").addEventListener("click", () => {
+    if (state.emergency.active) { notice($("booth-notice"), "Emergency is active. Collection is paused.", "err"); return; }
+    const laneId = Number($("lane-sel").value);
+    const lane = state.lanes.find(l => l.id === laneId);
+    if (!lane || !lane.open) { notice($("booth-notice"), "Select an open lane.", "err"); return; }
+
+    const mode = $("mode").value;
+    const plate = normPlate($("plate").value.trim());
+    if ((mode === "pass" || mode === "exempt") && !plate) {
+      notice($("booth-notice"), "Registration number is required for this payment mode.", "err"); return;
+    }
+    if (plate && !PLATE_RE.test(plate)) { notice($("booth-notice"), "Registration number looks invalid.", "err"); return; }
+    if (mode === "pass" && !state.passes.includes(plate)) {
+      notice($("booth-notice"), "Not on the monthly pass list. Charge the cash or FASTag rate.", "err"); return;
+    }
+    if (lane.type === "fastag" && mode !== "fastag" && mode !== "pass" && mode !== "exempt") {
+      notice($("booth-notice"), lane.name + " is a FASTag-only lane.", "warn"); return;
+    }
+    if (lane.type === "cash" && mode === "fastag") {
+      notice($("booth-notice"), lane.name + " is a cash-only lane.", "warn"); return;
+    }
+
+    const s = stamp();
+    state.counter += 1;
+    const t = { no: state.counter, date: s.date, time: s.time, display: s.display,
+      cls: selectedCls, plate: plate, mode: mode, fee: feeFor(selectedCls, mode), lane: laneId };
+    state.txns.push(t);
+    log("Collection", "Receipt " + t.no + " · " + money(t.fee) + " · " + MODE_NAMES[mode] + " · " + laneName(laneId));
+    save();
+    renderRecent();
+    printReceipt(t);
+    notice($("booth-notice"), "Receipt " + t.no + " issued. Collected " + money(t.fee) + ".", "ok");
+    toast("Collected " + money(t.fee), "ok");
+    $("plate").value = "";
+    updateDue();
+    flash("booth-notice");
+  });
+
+  $("undo").addEventListener("click", () => {
+    const laneId = Number($("lane-sel").value);
+    const mine = state.txns.filter(t => t.lane === laneId);
+    if (!mine.length) { notice($("booth-notice"), "Nothing to undo on this lane.", "err"); return; }
+    const last = mine[mine.length - 1];
+    confirmBox("Undo receipt " + last.no + "?", "Remove " + money(last.fee) + " collected on " + laneName(laneId) + ".", () => {
+      state.txns = state.txns.filter(t => t !== last);
+      log("Correction", "Receipt " + last.no + " removed");
+      save(); renderRecent(); renderDashboard();
+      toast("Receipt " + last.no + " removed", "warn");
+    }, "danger");
+  });
+
+  /* ---------- Dashboard ---------- */
+  function renderDashboard() {
+    const today = state.txns.filter(t => t.date === todayKey());
+    const total = today.reduce((s, t) => s + t.fee, 0);
+    const c = $("k-count"), tot = $("k-total");
+    if (c.textContent !== String(today.length)) bump(c);
+    if (tot.textContent !== money(total)) bump(tot);
+    c.textContent = today.length;
+    tot.textContent = money(total);
+    $("k-lanes").textContent = openLanes() + " / " + state.lanes.length;
+    $("k-emg").textContent = state.emergency.active ? "ACTIVE" : "Normal";
+    $("k-emg").style.color = state.emergency.active ? "var(--danger)" : "var(--open)";
+    $("emg-badge").classList.toggle("show", state.emergency.active);
+
+    const acts = state.activity.slice(0, 6);
+    $("dash-activity").innerHTML = acts.length
+      ? '<table><tbody>' + acts.map(a => "<tr><td class='mono' style='white-space:nowrap'>" + esc(a.time) + "</td><td><span class='chip info'>" + esc(a.type) + "</span></td><td>" + esc(a.details) + "</td></tr>").join("") + "</tbody></table>"
+      : '<div class="empty">No activity yet.</div>';
+    renderDashboardLanes();
+    $("side-foot").textContent = state.boothName + " · " + state.operator;
+  }
+
+  function renderDashboardLanes() {
+    $("dash-lanes").innerHTML = state.lanes.map(l =>
+      '<div class="lane ' + (l.open ? "is-open" : "is-closed") + '"><h3>' + esc(l.name) + '</h3><div class="barrier"></div>' +
+      '<div class="meta"><span class="chip ' + (l.open ? "open" : "closed") + '">' + (l.open ? "OPEN" : "CLOSED") + "</span> " + esc(typeLabel(l.type)) + "</div></div>").join("");
+  }
+
+  /* ---------- Map ---------- */
+  function renderMap() {
+    const g = $("svg-lanes");
+    const xs = [340, 400, 460, 520, 580];
+    g.innerHTML = state.lanes.map((l, i) => {
+      const x = xs[i] || (340 + i * 60);
+      const fill = l.open ? "#2f7d5b" : "#a4262c";
+      return '<g class="map-lane" data-lane="' + l.id + '">' +
+        '<rect x="' + (x - 22) + '" y="150" width="44" height="80" rx="4" fill="' + fill + '" style="transition:fill .4s"/>' +
+        '<text x="' + x + '" y="144" font-size="12" text-anchor="middle" fill="#1c2530">' + esc(l.name.replace("Lane ", "L")) + "</text>" +
+        '<text x="' + x + '" y="252" font-size="11" text-anchor="middle" fill="#fff">' + (l.open ? "OPEN" : "CLOSED") + "</text>" +
+        "</g>";
+    }).join("");
+    g.querySelectorAll(".map-lane").forEach(el => el.addEventListener("click", () => toggleLane(Number(el.dataset.lane))));
+    const car = $("svg-car");
+    car.classList.toggle("stop", state.emergency.active);
+    car.setAttribute("transform", "translate(20,190)");
+  }
+
+  /* ---------- Emergency ---------- */
+  function setEmergency(active, reason) {
+    state.emergency = { active: active, since: active ? stamp().display : null, reason: reason || "" };
+    save();
+    renderEmergency(); renderDashboard(); renderMap();
+  }
+
+  function renderEmergency() {
+    const e = state.emergency;
+    $("emg-panel").classList.toggle("alarm-on", e.active);
+    $("emg-state").innerHTML = e.active
+      ? '<span class="chip closed">ACTIVE</span><p style="margin:10px 0 0">' + esc(e.reason || "Emergency raised") + '</p><p style="margin:4px 0 0;color:var(--muted)">Since ' + esc(e.since) + "</p>"
+      : '<span class="chip open">NORMAL OPERATION</span><p style="margin:10px 0 0;color:var(--muted)">No active emergency.</p>';
+    $("btn-alarm").classList.toggle("pulse", e.active);
+  }
+
+  $("btn-alarm").addEventListener("click", () => {
+    if (state.emergency.active) { notice($("emg-notice"), "An emergency is already active.", "warn"); return; }
+    confirmBox("Raise alarm?", "This alerts all staff and logs the event. Use it only for a real emergency.", () => {
+      setEmergency(true, "Alarm raised by control room");
+      log("Emergency", "Alarm raised");
+      toast("Alarm raised. Staff notified.", "err");
+    }, "danger");
+  });
+
+  $("btn-clear").addEventListener("click", () => {
+    if (!state.emergency.active) { notice($("emg-notice"), "No active emergency to clear.", "warn"); return; }
+    setEmergency(false);
+    log("Emergency", "Emergency cleared");
+    toast("Emergency cleared", "ok");
+  });
+
+  $("btn-closeall").addEventListener("click", () => {
+    confirmBox("Close all lanes?", "Traffic will stop at the plaza until lanes are reopened.", () => {
+      setAllLanes(() => true, false, "All lanes closed (emergency)");
+      toast("All lanes closed", "warn");
+    }, "danger");
+  });
+
+  $("btn-openall").addEventListener("click", () => {
+    setAllLanes(() => true, true, "All lanes reopened");
+    toast("All lanes reopened", "ok");
+  });
+
+  $("btn-incident").addEventListener("click", () => {
+    const what = prompt("Describe the incident (type of incident, lane, vehicle, injuries):");
+    if (!what || !what.trim()) return;
+    const inc = { time: stamp().display, text: what.trim().slice(0, 300) };
+    state.incidents.unshift(inc);
+    log("Incident", inc.text);
+    notice($("emg-notice"), "Incident logged.", "ok");
+    toast("Incident logged", "warn");
+  });
+
+  $("btn-medical").addEventListener("click", () => {
+    log("Medical", "Medical help requested");
+    notice($("emg-notice"), "Medical bay notified. Call 108 if the patient needs an ambulance.", "warn");
+    toast("Medical bay notified", "warn");
+  });
+
+  /* ---------- Activity ---------- */
+  function renderActivity() {
+    const body = $("act-body");
+    if (!state.activity.length) { body.innerHTML = '<tr><td colspan="3" class="empty">No activity yet.</td></tr>'; return; }
+    body.innerHTML = state.activity.map(a =>
+      "<tr><td class='mono' style='white-space:nowrap'>" + esc(a.time) + "</td><td><span class='chip info'>" + esc(a.type) + "</span></td><td>" + esc(a.details) + "</td></tr>").join("");
+  }
+
+  /* ---------- Report ---------- */
+  function renderReport() {
+    const tx = state.txns.filter(t => t.date === todayKey());
+    const total = tx.reduce((s, t) => s + t.fee, 0);
+    $("st-count").textContent = tx.length;
+    $("st-total").textContent = money(total);
+    $("st-free").textContent = tx.filter(t => t.mode === "pass" || t.mode === "exempt").length;
+
+    const byCls = {};
+    Object.keys(state.rates).forEach(c => byCls[c] = { n: 0, amt: 0 });
+    tx.forEach(t => { byCls[t.cls].n++; byCls[t.cls].amt += t.fee; });
+    $("rep-class").innerHTML = Object.keys(byCls).map(c =>
+      "<tr><td>" + esc(state.labels[c]) + '</td><td class="num">' + byCls[c].n + '</td><td class="num">' + byCls[c].amt + "</td></tr>").join("");
+
+    const byMode = {};
+    ["cash", "fastag", "pass", "exempt"].forEach(m => byMode[m] = { n: 0, amt: 0 });
+    tx.forEach(t => { byMode[t.mode].n++; byMode[t.mode].amt += t.fee; });
+    $("rep-mode").innerHTML = Object.keys(byMode).map(m =>
+      "<tr><td>" + MODE_NAMES[m] + '</td><td class="num">' + byMode[m].n + '</td><td class="num">' + byMode[m].amt + "</td></tr>").join("");
+  }
+
+  $("export").addEventListener("click", () => {
+    if (!state.txns.length) { notice($("report-notice"), "No transactions to export.", "err"); return; }
+    const rows = [["No", "Date", "Time", "Lane", "Class", "Registration", "Mode", "Amount"]];
+    state.txns.forEach(t => rows.push([t.no, t.date, t.time, laneName(t.lane), state.labels[t.cls], t.plate || "", MODE_NAMES[t.mode], t.fee]));
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "shift_" + todayKey() + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    notice($("report-notice"), "CSV exported.", "ok");
+  });
+
+  $("close-shift").addEventListener("click", () => {
+    if (!state.txns.length) { notice($("report-notice"), "Shift is already empty.", "warn"); return; }
+    confirmBox("Close this shift?", "Export the CSV first. All transactions will be cleared.", () => {
+      state.txns = []; state.counter = 0;
+      log("Shift", "Shift closed and cleared");
+      save(); renderReport(); renderDashboard(); renderRecent();
+      toast("Shift closed", "ok");
+    }, "danger");
+  });
+
+  /* ---------- Admin ---------- */
+  function renderAdmin() {
+    $("rates-form").innerHTML = Object.keys(state.rates).map(c =>
+      '<label for="rate-' + c + '">' + esc(state.labels[c]) + "</label>" +
+      '<input id="rate-' + c + '" type="number" min="0" step="1" value="' + state.rates[c] + '">').join("");
+    $("fastag-disc").value = state.fastagDiscount;
+    $("booth-name").value = state.boothName;
+    $("operator").value = state.operator;
+    renderPasses();
+  }
+
+  $("save-rates").addEventListener("click", () => {
+    const newRates = {};
+    for (const c of Object.keys(state.rates)) {
+      const v = Number($("rate-" + c).value);
+      if (!Number.isFinite(v) || v < 0) { notice($("rates-notice"), "Rates must be zero or more.", "err"); return; }
+      newRates[c] = Math.round(v);
+    }
+    const disc = Number($("fastag-disc").value);
+    if (!Number.isFinite(disc) || disc < 0 || disc > 100) { notice($("rates-notice"), "FASTag discount must be 0 to 100.", "err"); return; }
+    state.rates = newRates;
+    state.fastagDiscount = disc;
+    state.boothName = $("booth-name").value.trim() || "Booth 1";
+    state.operator = $("operator").value.trim() || "Operator";
+    save(); log("Settings", "Rates and settings saved");
+    renderClassButtons(); updateDue(); renderHeader();
+    notice($("rates-notice"), "Settings saved. Applies to new transactions only.", "ok");
+    toast("Settings saved", "ok");
+  });
+
+  function renderPasses() {
+    const box = $("pass-list");
+    if (!state.passes.length) { box.innerHTML = '<div class="empty">No pass holders added.</div>'; return; }
+    box.innerHTML = '<table><tbody>' + state.passes.map(p =>
+      '<tr><td class="mono">' + esc(p) + '</td><td style="text-align:right"><button class="btn ghost" data-rm="' + esc(p) + '">Remove</button></td></tr>').join("") + "</tbody></table>";
+    box.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => {
+      state.passes = state.passes.filter(p => p !== b.dataset.rm);
+      save(); log("Pass", "Pass removed for " + b.dataset.rm); renderPasses();
+    }));
+  }
+
+  $("add-pass").addEventListener("click", () => {
+    const p = normPlate($("pass-plate").value.trim());
+    if (!PLATE_RE.test(p)) { notice($("pass-notice"), "Enter a valid registration number.", "err"); return; }
+    if (state.passes.includes(p)) { notice($("pass-notice"), "Already on the list.", "warn"); return; }
+    state.passes.push(p); save(); log("Pass", "Pass added for " + p);
+    $("pass-plate").value = "";
+    renderPasses();
+    notice($("pass-notice"), "Pass added for " + p + ".", "ok");
+  });
+
+  /* ---------- Contact ---------- */
+  $("send-msg").addEventListener("click", () => {
+    const name = $("c-name").value.trim();
+    const email = $("c-email").value.trim();
+    const msg = $("c-msg").value.trim();
+    if (!name || !msg) { notice($("contact-notice"), "Please enter your name and a message.", "err"); return; }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { notice($("contact-notice"), "Email address looks invalid.", "err"); return; }
+    log("Contact", "Message from " + name + " (" + $("c-topic").value + ")");
+    notice($("contact-notice"), "Thank you. Your message has been recorded.", "ok");
+    $("c-name").value = ""; $("c-email").value = ""; $("c-msg").value = "";
+  });
+
+  /* ---------- Init ---------- */
+  function renderHeader() {
+    document.title = state.boothName + " · Toll Plaza Management";
+  }
+
+  renderHeader();
+  renderClassButtons();
+  renderLaneSelect();
+  updateDue();
+  renderDashboard();
+  renderEmergency();
+  renderRecent();
+})();
+</script>
+</body>
+</html>
