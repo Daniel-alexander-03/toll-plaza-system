@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEROVERSE – The Science of Flight</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Orbitron + Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#020617',
+            deep: '#0a1128',
+            cyanGlow: '#00f0ff',
+            warnOrange: '#f97316',
+          },
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020617;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Glassmorphic HUD panels */
+    .hud-panel {
+      background: linear-gradient(135deg, rgba(10, 17, 40, 0.78), rgba(2, 6, 23, 0.86));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 240, 255, 0.04);
+    }
+
+    .hud-panel-orange {
+      background: linear-gradient(135deg, rgba(30, 14, 8, 0.85), rgba(15, 6, 2, 0.92));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      box-shadow: 0 0 24px rgba(249, 115, 22, 0.25);
+    }
+
+    /* Subtle cyber grid overlay */
+    .hud-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Neon text glow */
+    .text-glow {
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 36px rgba(0, 240, 255, 0.2);
+    }
+    .text-glow-orange {
+      text-shadow: 0 0 16px rgba(249, 115, 22, 0.65);
+    }
+
+    /* Custom aerodynamic range slider */
+    input[type="range"].aero-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+    }
+    input[type="range"].aero-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #00f0ff;
+      border: 2px solid #020617;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.9);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].aero-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+    input[type="range"].aero-slider.orange-thumb::-webkit-slider-thumb {
+      background: #f97316;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.9);
+    }
+
+    /* Scrollbar styling */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(2, 6, 23, 0.4);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.35);
+      border-radius: 999px;
+    }
+
+    /* Button styles */
+    .aero-btn {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.22s ease;
+    }
+    .aero-btn:hover {
+      border-color: rgba(0, 240, 255, 0.8);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+      transform: translateY(-1px);
+    }
+    .aero-btn:active {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    /* Pulse warning animation */
+    @keyframes stallPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 18px rgba(249, 115, 22, 0.5); }
+      50% { opacity: 0.65; box-shadow: 0 0 32px rgba(249, 115, 22, 0.9); }
+    }
+    .stall-pulse {
+      animation: stallPulse 1s infinite ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .pointer-auto {
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="bg-midnight text-white hud-grid-bg">
+
+  <!-- Full-Screen 3D WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Global Navigation Bar (hidden on intro) -->
+  <header id="global-header" class="fixed top-0 left-0 right-0 z-30 hidden px-4 py-3 flex items-center justify-between gap-2 bg-gradient-to-b from-midnight/95 via-midnight/75 to-transparent">
+    <div class="flex items-center gap-3 pointer-auto cursor-pointer" onclick="app.navigate('hub')">
+      <div class="w-9 h-9 rounded-lg hud-panel flex items-center justify-center border border-cyanGlow/40">
+        <svg class="w-5 h-5 text-cyanGlow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L4 20l8-4 8 4L12 2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="font-display font-bold tracking-[0.2em] text-sm sm:text-base text-white text-glow">AEROVERSE</div>
+        <div class="font-mono text-[9px] tracking-[0.18em] text-cyanGlow/80 hidden sm:block">THE SCIENCE OF FLIGHT</div>
+      </div>
+    </div>
+
+    <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto custom-scroll pointer-auto">
+      <button data-nav="hub" onclick="app.navigate('hub')" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md font-mono text-[10px] sm:text-xs tracking-wider border border-transparent hover:border-cyanGlow/40 text-slate-300 hover:text-white transition whitespace-nowrap">HUB</button>
+      <button data-nav="explorer" onclick="app.navigate('explorer')" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md font-mono text-[10px] sm:text-xs tracking-wider border border-transparent hover:border-cyanGlow/40 text-slate-300 hover:text-white transition whitespace-nowrap">EXPLORER</button>
+      <button data-nav="windtunnel" onclick="app.navigate('windtunnel')" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md font-mono text-[10px] sm:text-xs tracking-wider border border-transparent hover:border-cyanGlow/40 text-slate-300 hover:text-white transition whitespace-nowrap">WIND TUNNEL</button>
+      <button data-nav="engine" onclick="app.navigate('engine')" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md font-mono text-[10px] sm:text-xs tracking-wider border border-transparent hover:border-cyanGlow/40 text-slate-300 hover:text-white transition whitespace-nowrap">JET ENGINE</button>
+      <button data-nav="academy" onclick="app.navigate('academy')" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md font-mono text-[10px] sm:text-xs tracking-wider border border-transparent hover:border-cyanGlow/40 text-slate-300 hover:text-white transition whitespace-nowrap">ACADEMY</button>
+    </nav>
+
+    <div class="flex items-center gap-2 pointer-auto">
+      <button id="audio-toggle-btn" onclick="app.toggleAudio()" title="Toggle Turbine Audio" class="w-9 h-9 rounded-lg hud-panel flex items-center justify-center text-slate-300 hover:text-cyanGlow transition">
+        <svg id="audio-icon-off" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+        <svg id="audio-icon-on" class="w-4 h-4 hidden text-cyanGlow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+      </button>
+      <button onclick="app.toggleFullscreen()" title="Toggle Fullscreen" class="hidden sm:flex w-9 h-9 rounded-lg hud-panel items-center justify-center text-slate-300 hover:text-cyanGlow transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification for Achievements / Mission Completion -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: CINEMATIC INTRODUCTION                            -->
+  <!-- ========================================================= -->
+  <section id="view-intro" class="ui-layer flex flex-col items-center justify-between p-6 sm:p-10">
+    <div class="w-full flex items-center justify-between">
+      <div class="font-mono text-[10px] sm:text-xs tracking-[0.25em] text-cyanGlow/70 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-cyanGlow animate-pulse"></span>
+        HACK CLUB EXPLORABLES // AEROSPACE SIM
+      </div>
+      <button onclick="app.navigate('hub')" class="pointer-auto px-3 py-1.5 rounded-full hud-panel font-mono text-[11px] tracking-widest text-slate-300 hover:text-cyanGlow transition">
+        SKIP INTRO &rarr;
+      </button>
+    </div>
+
+    <div class="text-center max-w-3xl my-auto fade-in">
+      <p class="font-mono text-[11px] sm:text-xs tracking-[0.35em] text-cyanGlow mb-3 uppercase">Interactive 3D Aerospace Simulator</p>
+      <h1 class="font-display font-black text-4xl sm:text-6xl md:text-7xl tracking-[0.18em] text-white text-glow mb-2">
+        AEROVERSE
+      </h1>
+      <h2 class="font-display text-sm sm:text-xl tracking-[0.32em] text-slate-300 mb-5">
+        THE SCIENCE OF FLIGHT
+      </h2>
+      <p class="text-slate-300/90 text-sm sm:text-base max-w-xl mx-auto mb-8 font-light leading-relaxed">
+        "Don't just watch aircraft fly. Discover the invisible forces that make flight possible."
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pointer-auto">
+        <button onclick="app.enterFromIntro('hub')" class="aero-btn px-6 py-3 rounded-lg bg-cyanGlow/15 border border-cyanGlow/70 font-display text-xs sm:text-sm tracking-[0.18em] text-cyanGlow font-bold shadow-[0_0_25px_rgba(0,240,255,0.25)]">
+          ENTER AEROVERSE
+        </button>
+        <button onclick="app.enterFromIntro('explorer')" class="aero-btn px-4 py-3 rounded-lg hud-panel font-mono text-xs tracking-wider text-slate-200">
+          AIRCRAFT EXPLORER
+        </button>
+        <button onclick="app.enterFromIntro('windtunnel')" class="aero-btn px-4 py-3 rounded-lg hud-panel font-mono text-xs tracking-wider text-slate-200">
+          AERODYNAMICS LAB
+        </button>
+        <button onclick="app.enterFromIntro('engine')" class="aero-btn px-4 py-3 rounded-lg hud-panel font-mono text-xs tracking-wider text-slate-200">
+          JET ENGINE LAB
+        </button>
+        <button onclick="app.enterFromIntro('academy')" class="aero-btn px-4 py-3 rounded-lg hud-panel font-mono text-xs tracking-wider text-slate-200">
+          FLIGHT ACADEMY
+        </button>
+      </div>
+    </div>
+
+    <div class="w-full flex items-center justify-between text-[10px] font-mono text-slate-400/80 tracking-widest">
+      <span>SYS.WEBGL // THREE.JS R128</span>
+      <span class="hidden sm:inline">CLICK ANY BUTTON TO INITIALIZE TURBINE AUDIO</span>
+      <span>MACH 0.84</span>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: AEROSPACE COMMAND CENTRE (HUB)                    -->
+  <!-- ========================================================= -->
+  <section id="view-hub" class="ui-layer hidden pt-20 pb-6 px-4 sm:px-8 flex flex-col justify-between overflow-y-auto custom-scroll">
+    <div class="max-w-6xl w-full mx-auto flex flex-col gap-5 fade-in">
+      <!-- Hub Top Row: Welcome + Progress -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pointer-auto">
+        <div class="lg:col-span-2 hud-panel rounded-xl p-5 sm:p-6">
+          <div class="font-mono text-[10px] tracking-[0.25em] text-cyanGlow mb-1">COMMAND CENTRE // ONLINE</div>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider text-white mb-2">
+            Aerospace Operations Hub
+          </h2>
+          <p class="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
+            Explore real-time aerodynamic physics, inspect multi-class 3D aircraft anatomy, operate a cutaway turbofan jet engine, and complete flight engineering missions.
+          </p>
+        </div>
+
+        <div class="hud-panel rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] mb-2">
+              <span class="text-slate-300 tracking-wider">LEARNING PROGRESS</span>
+              <span id="hub-progress-pct" class="text-cyanGlow font-bold">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden mb-3">
+              <div id="hub-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-cyanGlow transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+            <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+              <div class="text-[10px] text-slate-400">MISSIONS</div>
+              <div id="hub-missions-count" class="text-white font-bold">0 / 5</div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+              <div class="text-[10px] text-slate-400">COMPONENTS</div>
+              <div id="hub-components-count" class="text-white font-bold">0 / 13</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Launch Cards Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pointer-auto">
+        <div onclick="app.navigate('explorer')" class="aero-btn hud-panel rounded-xl p-5 cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="w-10 h-10 rounded-lg bg-cyanGlow/10 border border-cyanGlow/30 flex items-center justify-center mb-4 text-cyanGlow">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+              </svg>
+            </div>
+            <div class="font-mono text-[10px] text-cyanGlow tracking-widest mb-1">01 // MUSEUM</div>
+            <h3 class="font-display font-bold text-lg text-white mb-2">Aircraft Explorer</h3>
+            <p class="text-xs text-slate-300/85 leading-relaxed">6 aircraft classes with interactive 3D anatomy inspection across 13 critical components.</p>
+          </div>
+          <div class="mt-4 font-mono text-[11px] text-cyanGlow flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+            LAUNCH EXPLORER &rarr;
+          </div>
+        </div>
+
+        <div onclick="app.navigate('windtunnel')" class="aero-btn hud-panel rounded-xl p-5 cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="w-10 h-10 rounded-lg bg-cyanGlow/10 border border-cyanGlow/30 flex items-center justify-center mb-4 text-cyanGlow">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12h15a3 3 0 1 0-3-3"/><path d="M2 16h19a3 3 0 1 1-3 3"/><path d="M2 8h10a3 3 0 1 0-3-3"/>
+              </svg>
+            </div>
+            <div class="font-mono text-[10px] text-cyanGlow tracking-widest mb-1">02 // PHYSICS LAB</div>
+            <h3 class="font-display font-bold text-lg text-white mb-2">Wind Tunnel</h3>
+            <p class="text-xs text-slate-300/85 leading-relaxed">Morphing NACA airfoil, live streamlines, stall turbulence, force vectors &amp; polar curves.</p>
+          </div>
+          <div class="mt-4 font-mono text-[11px] text-cyanGlow flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+            ENTER TUNNEL &rarr;
+          </div>
+        </div>
+
+        <div onclick="app.navigate('engine')" class="aero-btn hud-panel rounded-xl p-5 cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="w-10 h-10 rounded-lg bg-warnOrange/15 border border-warnOrange/40 flex items-center justify-center mb-4 text-warnOrange">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>
+              </svg>
+            </div>
+            <div class="font-mono text-[10px] text-warnOrange tracking-widest mb-1">03 // PROPULSION</div>
+            <h3 class="font-display font-bold text-lg text-white mb-2">Jet Engine Lab</h3>
+            <p class="text-xs text-slate-300/85 leading-relaxed">Cutaway turbofan simulator with throttle control, spinning rotors &amp; Brayton Cycle stages.</p>
+          </div>
+          <div class="mt-4 font-mono text-[11px] text-warnOrange flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+            START TURBINE &rarr;
+          </div>
+        </div>
+
+        <div onclick="app.navigate('academy')" class="aero-btn hud-panel rounded-xl p-5 cursor-pointer flex flex-col justify-between group">
+          <div>
+            <div class="w-10 h-10 rounded-lg bg-cyanGlow/10 border border-cyanGlow/30 flex items-center justify-center mb-4 text-cyanGlow">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </div>
+            <div class="font-mono text-[10px] text-cyanGlow tracking-widest mb-1">04 // MISSIONS</div>
+            <h3 class="font-display font-bold text-lg text-white mb-2">Flight Academy</h3>
+            <p class="text-xs text-slate-300/85 leading-relaxed">Complete hands-on engineering challenges to earn aerospace badges &amp; master flight.</p>
+          </div>
+          <div class="mt-4 font-mono text-[11px] text-cyanGlow flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+            VIEW MISSIONS &rarr;
+          </div>
+        </div>
+      </div>
+
+      <!-- Achievements Strip -->
+      <div class="hud-panel rounded-xl p-4 pointer-auto">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-mono text-[11px] tracking-widest text-slate-300">KNOWLEDGE ACHIEVEMENTS</span>
+          <button onclick="app.resetProgress()" class="font-mono text-[10px] text-slate-400 hover:text-warnOrange transition">RESET PROGRESS</button>
+        </div>
+        <div id="hub-achievements" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: AIRCRAFT EXPLORER (3D MUSEUM)                     -->
+  <!-- ========================================================= -->
+  <section id="view-explorer" class="ui-layer hidden pt-16 pb-4 px-3 sm:px-5 flex flex-col lg:flex-row justify-between gap-3">
+    <!-- Left Sidebar: Categories & Components -->
+    <div class="w-full lg:w-72 flex flex-col gap-3 pointer-auto max-h-[38vh] lg:max-h-[calc(100vh-5rem)] overflow-y-auto custom-scroll">
+      <div class="hud-panel rounded-xl p-3.5">
+        <div class="font-mono text-[10px] tracking-widest text-cyanGlow mb-2">AIRCRAFT CLASS</div>
+        <div id="aircraft-category-list" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5"></div>
+      </div>
+
+      <div class="hud-panel rounded-xl p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-mono text-[10px] tracking-widest text-cyanGlow">ANATOMY (13)</span>
+          <span id="explorer-inspected-badge" class="font-mono text-[10px] text-slate-400">0/13</span>
+        </div>
+        <div id="component-list" class="grid grid-cols-2 lg:grid-cols-1 gap-1 max-h-60 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Info Panel -->
+    <div class="w-full lg:w-80 flex flex-col gap-3 pointer-auto lg:ml-auto max-h-[38vh] lg:max-h-[calc(100vh-5rem)] overflow-y-auto custom-scroll">
+      <div class="hud-panel rounded-xl p-4">
+        <div class="flex items-center justify-between mb-1">
+          <span id="exp-ac-type" class="font-mono text-[10px] tracking-widest text-cyanGlow">COMMERCIAL</span>
+          <button onclick="app.resetCamera()" class="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-800/80 hover:bg-cyanGlow/20 text-slate-300 hover:text-cyanGlow border border-slate-700 transition">RESET VIEW</button>
+        </div>
+        <h3 id="exp-ac-name" class="font-display font-bold text-lg text-white mb-1">Twinjet Airliner</h3>
+        <p id="exp-ac-desc" class="text-xs text-slate-300/85 leading-relaxed mb-3"></p>
+        <div id="exp-ac-specs" class="grid grid-cols-2 gap-1.5 font-mono text-[10px]"></div>
+      </div>
+
+      <div id="exp-component-panel" class="hud-panel rounded-xl p-4 fade-in">
+        <div class="font-mono text-[10px] tracking-widest text-cyanGlow mb-1">COMPONENT INSPECTOR</div>
+        <h4 id="comp-title" class="font-display font-bold text-base text-white mb-3">Select a component</h4>
+        <div id="comp-details" class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+          <p class="text-slate-400">Click any component on the left list to highlight it on the 3D aircraft and inspect its aerodynamic role.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 4: AERODYNAMICS LAB (3D WIND TUNNEL)                 -->
+  <!-- ========================================================= -->
+  <section id="view-windtunnel" class="ui-layer hidden pt-16 pb-4 px-3 sm:px-5 flex flex-col lg:flex-row justify-between gap-3">
+    <!-- Left Controls Panel -->
+    <div class="w-full lg:w-72 hud-panel rounded-xl p-4 pointer-auto max-h-[42vh] lg:max-h-[calc(100vh-5rem)] overflow-y-auto custom-scroll flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="font-mono text-[10px] tracking-widest text-cyanGlow">WIND TUNNEL</div>
+          <h3 class="font-display font-bold text-sm text-white">Flow Parameters</h3>
+        </div>
+        <button onclick="app.resetWindTunnel()" class="font-mono text-[10px] px-2 py-1 rounded bg-slate-800/80 hover:bg-cyanGlow/20 text-slate-300 border border-slate-700 transition">RESET</button>
+      </div>
+
+      <!-- Sliders -->
+      <div class="space-y-3 font-mono text-xs">
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-300">Airspeed (v)</span><span id="val-speed" class="text-cyanGlow">120 m/s</span></div>
+          <input id="sl-speed" type="range" min="20" max="300" step="1" value="120" class="aero-slider" oninput="app.updateWindParams()">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-300">Angle of Attack (α)</span><span id="val-aoa" class="text-cyanGlow">6.0°</span></div>
+          <input id="sl-aoa" type="range" min="-10" max="25" step="0.5" value="6" class="aero-slider" oninput="app.updateWindParams()">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-300">Air Density (ρ)</span><span id="val-density" class="text-cyanGlow">1.22 kg/m³</span></div>
+          <input id="sl-density" type="range" min="0.3" max="1.4" step="0.02" value="1.22" class="aero-slider" oninput="app.updateWindParams()">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-300">Wing Area (S)</span><span id="val-area" class="text-cyanGlow">45 m²</span></div>
+          <input id="sl-area" type="range" min="10" max="150" step="1" value="45" class="aero-slider" oninput="app.updateWindParams()">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-300">Airfoil Camber</span><span id="val-camber" class="text-cyanGlow">3.0%</span></div>
+          <input id="sl-camber" type="range" min="0" max="8" step="0.5" value="3" class="aero-slider" oninput="app.updateWindParams()">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span class="text-slate-300">Thickness</span><span id="val-thickness" class="text-cyanGlow">12%</span></div>
+          <input id="sl-thickness" type="range" min="6" max="20" step="1" value="12" class="aero-slider" oninput="app.updateWindParams()">
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="pt-2 border-t border-slate-800 font-mono text-[10px] space-y-1 text-slate-400">
+        <div class="flex items-center gap-2"><span class="w-3 h-1 bg-cyanGlow rounded"></span> Lift Vector (Vertical)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-1 bg-warnOrange rounded"></span> Drag Vector (Horizontal)</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-1 bg-blue-400 rounded"></span> Low Pressure (Upper)</div>
+      </div>
+    </div>
+
+    <!-- Center Top Stall Warning -->
+    <div class="flex-1 flex flex-col items-center pointer-events-none">
+      <div id="stall-warning" class="hidden hud-panel-orange stall-pulse px-5 py-2 rounded-full flex items-center gap-2 font-display font-bold text-xs sm:text-sm tracking-[0.2em] text-warnOrange text-glow-orange">
+        <span>⚠</span> STALL WARNING: FLOW SEPARATION
+      </div>
+    </div>
+
+    <!-- Right Telemetry & Explanation Panel -->
+    <div class="w-full lg:w-80 flex flex-col gap-3 pointer-auto max-h-[42vh] lg:max-h-[calc(100vh-5rem)] overflow-y-auto custom-scroll">
+      <div class="hud-panel rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="font-mono text-[10px] tracking-widest text-cyanGlow">LIVE TELEMETRY</span>
+          <span id="wt-flow-status" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-cyanGlow/15 text-cyanGlow border border-cyanGlow/40">ATTACHED</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 font-mono text-xs mb-3">
+          <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+            <div class="text-[9px] text-slate-400">LIFT FORCE</div>
+            <div id="out-lift" class="text-cyanGlow font-bold text-sm">0.0 kN</div>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+            <div class="text-[9px] text-slate-400">DRAG FORCE</div>
+            <div id="out-drag" class="text-warnOrange font-bold text-sm">0.0 kN</div>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+            <div class="text-[9px] text-slate-400">Cl / Cd</div>
+            <div id="out-clcd" class="text-white font-bold text-xs">0.00 / 0.00</div>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+            <div class="text-[9px] text-slate-400">L/D RATIO</div>
+            <div id="out-ld" class="text-white font-bold text-xs">0.0 : 1</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between font-mono text-[10px] text-slate-400 mb-2">
+          <span>Reynolds No. (approx)</span>
+          <span id="out-reynolds" class="text-slate-200">1.2 × 10⁷</span>
+        </div>
+
+        <!-- Live SVG Cl vs AoA Polar Curve -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-2">
+          <div class="font-mono text-[9px] text-slate-400 mb-1 flex justify-between">
+            <span>CL vs. ANGLE OF ATTACK (α)</span>
+            <span class="text-cyanGlow">LIVE DOT</span>
+          </div>
+          <svg id="polar-svg" viewBox="0 0 240 90" class="w-full h-24">
+            <line x1="20" y1="75" x2="230" y2="75" stroke="#334155" stroke-width="1"/>
+            <line x1="80" y1="8" x2="80" y2="82" stroke="#334155" stroke-width="1" stroke-dasharray="2 2"/>
+            <path id="polar-curve-path" d="" fill="none" stroke="#00f0ff" stroke-width="2" opacity="0.8"/>
+            <circle id="polar-dot" cx="120" cy="40" r="4" fill="#f97316" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Dynamic Scientific Explanation -->
+      <div class="hud-panel rounded-xl p-4">
+        <div class="font-mono text-[10px] tracking-widest text-cyanGlow mb-1">REAL-TIME ANALYSIS</div>
+        <p id="wt-explanation" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 5: JET ENGINE LAB (CUTAWAY TURBOFAN)                 -->
+  <!-- ========================================================= -->
+  <section id="view-engine" class="ui-layer hidden pt-16 pb-4 px-3 sm:px-5 flex flex-col lg:flex-row justify-between gap-3">
+    <!-- Left Throttle & Brayton Stages -->
+    <div class="w-full lg:w-72 hud-panel rounded-xl p-4 pointer-auto flex flex-col gap-4 max-h-[42vh] lg:max-h-[calc(100vh-5rem)] overflow-y-auto custom-scroll">
+      <div>
+        <div class="font-mono text-[10px] tracking-widest text-warnOrange">PROPULSION SIMULATOR</div>
+        <h3 class="font-display font-bold text-base text-white">High-Bypass Turbofan</h3>
+      </div>
+
+      <div>
+        <div class="flex justify-between font-mono text-xs mb-1.5">
+          <span class="text-slate-300">THROTTLE</span>
+          <span id="val-throttle" class="text-warnOrange font-bold">45%</span>
+        </div>
+        <input id="sl-throttle" type="range" min="0" max="100" step="1" value="45" class="aero-slider orange-thumb" oninput="app.updateEngineParams()">
+        <div class="flex justify-between font-mono text-[9px] text-slate-500 mt-1">
+          <span>IDLE</span><span>CRUISE</span><span>TOGA</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+        <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+          <div class="text-[9px] text-slate-400">THRUST</div>
+          <div id="out-thrust" class="text-cyanGlow font-bold">54 kN</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+          <div class="text-[9px] text-slate-400">ROTOR RPM</div>
+          <div id="out-rpm" class="text-white font-bold">6,400</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+          <div class="text-[9px] text-slate-400">EGT TEMP</div>
+          <div id="out-temp" class="text-warnOrange font-bold">620 °C</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-900/70 border border-slate-800">
+          <div class="text-[9px] text-slate-400">FUEL FLOW</div>
+          <div id="out-fuel" class="text-white font-bold">1.1 kg/s</div>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3">
+        <div class="font-mono text-[10px] tracking-widest text-cyanGlow mb-2">BRAYTON CYCLE STAGES</div>
+        <div id="engine-stages-list" class="space-y-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Right Stage Explanation -->
+    <div class="w-full lg:w-80 hud-panel rounded-xl p-4 pointer-auto lg:ml-auto h-fit">
+      <div id="stage-badge" class="font-mono text-[10px] tracking-widest text-cyanGlow mb-1">STAGE 1 // SUCK</div>
+      <h4 id="stage-title" class="font-display font-bold text-lg text-white mb-2">Intake &amp; Fan</h4>
+      <p id="stage-desc" class="text-xs text-slate-300 leading-relaxed mb-3"></p>
+      <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 font-mono text-[10px] text-slate-400">
+        TIP: Drag to rotate the cutaway engine. Push throttle above <span class="text-warnOrange">90%</span> to complete the "Supersonic Thrust" mission.
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 6: FLIGHT ACADEMY (MISSIONS & ACHIEVEMENTS)          -->
+  <!-- ========================================================= -->
+  <section id="view-academy" class="ui-layer hidden pt-20 pb-6 px-4 sm:px-8 overflow-y-auto custom-scroll">
+    <div class="max-w-4xl w-full mx-auto space-y-5 fade-in pointer-auto">
+      <div class="hud-panel rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="font-mono text-[10px] tracking-[0.25em] text-cyanGlow mb-1">FLIGHT ACADEMY</div>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">Engineering Missions</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">Complete live simulations across AEROVERSE to unlock your aerospace credentials.</p>
+        </div>
+        <div class="text-left sm:text-right font-mono">
+          <div class="text-[10px] text-slate-400">COMPLETED</div>
+          <div id="academy-score" class="font-display font-bold text-2xl text-cyanGlow">0 / 5</div>
+        </div>
+      </div>
+
+      <div id="missions-list" class="grid grid-cols-1 gap-3"></div>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // DATA: AIRCRAFT CATEGORIES, ANATOMY COMPONENTS, ENGINE STAGES, MISSIONS
+    // =========================================================================
+    const AIRCRAFT_DATA = {
+      commercial: {
+        name: 'Twinjet Airliner',
+        type: 'COMMERCIAL',
+        desc: 'Swept-wing transonic passenger jet optimized for fuel efficiency, passenger comfort, and Mach 0.84 cruising altitudes.',
+        specs: { 'MAX SPEED': 'Mach 0.85', 'CRUISE ALT': '38,000 ft', 'WINGSPAN': '35.8 m', 'RANGE': '6,500 km' },
+        color: 0xe2e8f0, accent: 0x00f0ff, scale: 1.0
+      },
+      cargo: {
+        name: 'Heavy Strategic Lifter',
+        type: 'CARGO',
+        desc: 'High-wing, T-tail heavy transport aircraft designed with a wide fuselage to carry oversized payloads from short runways.',
+        specs: { 'MAX SPEED': 'Mach 0.77', 'PAYLOAD': '77,500 kg', 'WINGSPAN': '51.7 m', 'ENGINES': '4x Turbofan' },
+        color: 0x64748b, accent: 0x38bdf8, scale: 1.05
+      },
+      fighter: {
+        name: 'Delta-Canard Jet',
+        type: 'FIGHTER',
+        desc: 'Highly agile supersonic air-superiority fighter with delta wings, forward canards, and low-observable angled surfaces.',
+        specs: { 'MAX SPEED': 'Mach 2.0', 'THRUST/WT': '1.15 : 1', 'G-LIMIT': '+9.0 G', 'CEILING': '55,000 ft' },
+        color: 0x334155, accent: 0xf97316, scale: 0.95
+      },
+      supersonic: {
+        name: 'Mach 2+ Transport',
+        type: 'SUPERSONIC',
+        desc: 'Sleek needle-nosed ogival delta aircraft built to slice through shockwaves and sustain supercruise flight.',
+        specs: { 'MAX SPEED': 'Mach 2.04', 'CRUISE ALT': '60,000 ft', 'WINGSPAN': '25.6 m', 'LENGTH': '61.6 m' },
+        color: 0xf8fafc, accent: 0x00f0ff, scale: 1.1
+      },
+      glider: {
+        name: 'High-Aspect Sailplane',
+        type: 'GLIDER',
+        desc: 'Ultra-light unpowered aircraft with extraordinarily long, slender wings to minimize induced drag and ride thermal updrafts.',
+        specs: { 'GLIDE RATIO': '50 : 1', 'ASPECT RATIO': '26', 'WINGSPAN': '18.0 m', 'ENGINE': 'None' },
+        color: 0xf1f5f9, accent: 0x00f0ff, scale: 1.15
+      },
+      historical: {
+        name: 'Classic Biplane',
+        type: 'HISTORICAL',
+        desc: 'Early twin-wing pioneer aircraft using braced airfoils for high lift at low speeds with a nose-mounted propeller.',
+        specs: { 'MAX SPEED': '185 km/h', 'WINGS': 'Dual Stacked', 'PROP': 'Fixed Pitch', 'ERA': '1920s' },
+        color: 0xd6d3d1, accent: 0xf97316, scale: 0.95
+      }
+    };
+
+    const COMPONENTS_DATA = [
+      { id: 'fuselage', name: 'Fuselage', pos: [0, 0, 0],
+        what: 'The central tubular body of the aircraft.',
+        does: 'Houses passengers, cargo, avionics, and fuel while structurally joining the wings and tail.',
+        why: 'Provides the streamlined backbone that minimizes parasitic drag at high speeds.',
+        effect: 'A smooth, slender fuselage cuts through air cleanly, lowering fuel burn and improving stability.' },
+      { id: 'wings', name: 'Wings', pos: [3.2, -0.1, 0.2],
+        what: 'The primary airfoil-shaped lifting surfaces.',
+        does: 'Accelerate air over the upper surface and deflect air downward (downwash) to generate Lift.',
+        why: 'Without lift overcoming weight, heavier-than-air flight is impossible.',
+        effect: 'Wing span, area, and sweep directly govern takeoff speed, cruise efficiency, and maneuverability.' },
+      { id: 'winglets', name: 'Winglets', pos: [6.4, 0.8, 1.4],
+        what: 'Upward-angled fins mounted at the wingtips.',
+        does: 'Break up swirling wingtip vortices caused by high-pressure air spilling underneath to the top.',
+        why: 'Reduces induced drag—a major source of wasted energy during climb and cruise.',
+        effect: 'Can improve fuel efficiency by 3% to 5% and extend overall aircraft range.' },
+      { id: 'hstab', name: 'Horizontal Stabilizer', pos: [2.2, 0.2, 4.9],
+        what: 'The small horizontal wing located at the tail.',
+        does: 'Produces a subtle downward aerodynamic force to balance the nose-down pitching tendency.',
+        why: 'Keeps the aircraft longitudinally stable so it naturally recovers from turbulence.',
+        effect: 'Prevents uncontrollable pitching oscillations (porpoising).' },
+      { id: 'vstab', name: 'Vertical Stabilizer', pos: [0, 1.8, 4.7],
+        what: 'The tall vertical fin rising from the rear fuselage.',
+        does: 'Acts like a weathervane to align the aircraft into the oncoming relative wind.',
+        why: 'Provides directional (yaw) stability against crosswinds and asymmetric thrust.',
+        effect: 'Stops the aircraft from skidding sideways through the air.' },
+      { id: 'elevators', name: 'Elevators', pos: [-2.0, 0.2, 5.2],
+        what: 'Hinged control surfaces on the trailing edge of the horizontal stabilizer.',
+        does: 'Deflect up or down to push the tail down or up, controlling Pitch.',
+        why: 'Allows pilots to climb, descend, and flare smoothly during landing.',
+        effect: 'Changing pitch alters the wing’s Angle of Attack, directly increasing or decreasing Lift.' },
+      { id: 'ailerons', name: 'Ailerons', pos: [-5.1, 0.0, 1.1],
+        what: 'Hinged panels near the outer trailing edge of each wing.',
+        does: 'Move oppositely (one up, one down) to create asymmetric lift and Roll the aircraft.',
+        why: 'Banking the wings tilts the lift vector sideways to execute smooth coordinated turns.',
+        effect: 'Primary control for lateral attitude and turn rate.' },
+      { id: 'rudder', name: 'Rudder', pos: [0, 1.7, 5.3],
+        what: 'A hinged panel on the trailing edge of the vertical stabilizer.',
+        does: 'Deflects left or right to swing the tail sideways, controlling Yaw.',
+        why: 'Corrects adverse yaw during turns and aligns the nose during crosswind landings.',
+        effect: 'Steers the aircraft nose horizontally without rolling the wings.' },
+      { id: 'flaps', name: 'Flaps', pos: [-2.3, -0.15, 0.8],
+        what: 'Extendable high-lift panels on the inner trailing edge of the wings.',
+        does: 'Slide backward and downward to increase both wing area and airfoil camber.',
+        why: 'Allows heavy aircraft to fly safely at much slower speeds during takeoff and landing.',
+        effect: 'Dramatically increases Lift (and Drag) so runways can be shorter.' },
+      { id: 'slats', name: 'Slats', pos: [2.8, -0.05, -0.7],
+        what: 'Movable aerodynamic panels along the leading edge of the wings.',
+        does: 'Extend forward to open a slot that channels high-energy air over the upper wing surface.',
+        why: 'Delays airflow separation so the wing can reach a higher Angle of Attack before stalling.',
+        effect: 'Boosts low-speed safety margin and lowers stall speed.' },
+      { id: 'engines', name: 'Engines', pos: [2.1, -0.65, -0.4],
+        what: 'Under-wing or fuselage-mounted turbofan jet propulsion units.',
+        does: 'Accelerate a massive volume of air backward to produce forward Thrust (Newton’s 3rd Law).',
+        why: 'Thrust overcomes Drag, keeping air flowing fast enough over the wings to maintain Lift.',
+        effect: 'Higher thrust increases acceleration, climb rate, and maximum cruise speed.' },
+      { id: 'gear', name: 'Landing Gear', pos: [0, -0.95, -3.1],
+        what: 'Retractable shock-absorbing struts with heavy-duty aircraft tires.',
+        does: 'Supports the aircraft on the ground, absorbs touchdown impact, and enables steering/braking.',
+        why: 'Protects the airframe structure during high-speed takeoffs and landings.',
+        effect: 'Retracting gear in flight eliminates massive parasitic drag.' },
+      { id: 'cockpit', name: 'Cockpit', pos: [0, 0.48, -4.1],
+        what: 'The armored, glass-canopied flight deck at the forward nose.',
+        does: 'Houses the pilots, flight computers, radar, and primary control yokes/sticks.',
+        why: 'Gives pilots visibility and real-time telemetry to manage navigation and safety.',
+        effect: 'Modern fly-by-wire cockpits continuously stabilize the aircraft hundreds of times per second.' }
+    ];
+
+    const ENGINE_STAGES = [
+      { id: 'intake', badge: 'STAGE 1 // SUCK', title: 'Intake & Fan', color: '#38bdf8',
+        desc: 'The massive front fan pulls in tons of ambient air. On a high-bypass turbofan, ~85% of this air bypasses the core to create quiet, fuel-efficient thrust, while ~15% enters the engine core.' },
+      { id: 'compress', badge: 'STAGE 2 // SQUEEZE', title: 'Low & High Pressure Compressor', color: '#00f0ff',
+        desc: 'Rows of rapidly spinning rotor blades and stationary stators squeeze the incoming air into tight spaces, raising pressure up to 40× and heating it to ~600°C before combustion.' },
+      { id: 'combust', badge: 'STAGE 3 // BANG', title: 'Combustor Chamber', color: '#f97316',
+        desc: 'Atomized Jet-A fuel is injected into the ultra-compressed air and continuously ignited. Temperatures soar above 1,500°C, violently expanding the gas at constant pressure.' },
+      { id: 'exhaust', badge: 'STAGE 4 // BLOW', title: 'Turbine & Exhaust Nozzle', color: '#fb923c',
+        desc: 'Expanding gas spins the turbines (which power the front fan and compressors via concentric shafts) before accelerating through the nozzle to generate raw forward thrust.' }
+    ];
+
+    const MISSIONS_DATA = [
+      { id: 'm1', title: 'Smooth Takeoff', badge: 'LIFTOFF', module: 'windtunnel',
+        desc: 'In the Wind Tunnel, generate at least 350 kN of Lift WITHOUT stalling the wing (AoA ≤ 14°).' },
+      { id: 'm2', title: 'Max Efficiency', badge: 'SOARER', module: 'windtunnel',
+        desc: 'Tune the airfoil and Angle of Attack in the Wind Tunnel to achieve an L/D glide ratio above 14:1.' },
+      { id: 'm3', title: 'Stall Recovery', badge: 'ACE PILOT', module: 'windtunnel',
+        desc: 'Push the airfoil into a full STALL (AoA > 16°), then recover back to smooth Attached flow (AoA ≤ 8°).' },
+      { id: 'm4', title: 'Anatomy Expert', badge: 'ENGINEER', module: 'explorer',
+        desc: 'Inspect at least 5 different aircraft components inside the 3D Aircraft Explorer.' },
+      { id: 'm5', title: 'Supersonic Thrust', badge: 'MACH MASTER', module: 'engine',
+        desc: 'Enter the Jet Engine Lab and push the turbofan throttle past 90% to reach peak thrust.' }
+    ];
+
+    // =========================================================================
+    // PROCEDURAL WEB AUDIO ENGINE (Distant Turbine Hum)
+    // =========================================================================
+    class AeroAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.masterGain = null;
+        this.osc1 = null;
+        this.osc2 = null;
+        this.filter = null;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0;
+
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.frequency.value = 260;
+
+        this.osc1 = this.ctx.createOscillator();
+        this.osc1.type = 'sawtooth';
+        this.osc1.frequency.value = 58;
+
+        this.osc2 = this.ctx.createOscillator();
+        this.osc2.type = 'sine';
+        this.osc2.frequency.value = 116;
+
+        const g1 = this.ctx.createGain(); g1.gain.value = 0.08;
+        const g2 = this.ctx.createGain(); g2.gain.value = 0.12;
+
+        this.osc1.connect(g1).connect(this.filter);
+        this.osc2.connect(g2).connect(this.filter);
+        this.filter.connect(this.masterGain).connect(this.ctx.destination);
+
+        this.osc1.start();
+        this.osc2.start();
+      }
+
+      setEnabled(on) {
+        this.init();
+        this.enabled = on;
+        if (!this.ctx) return;
+        if (on && this.ctx.state === 'suspended') this.ctx.resume();
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.linearRampToValueAtTime(on ? 0.25 : 0, now + 0.35);
+      }
+
+      setIntensity(val) {
+        // val between 0 and 1
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const baseFreq = 50 + val * 95;
+        this.osc1.frequency.linearRampToValueAtTime(baseFreq, now + 0.15);
+        this.osc2.frequency.linearRampToValueAtTime(baseFreq * 2.15, now + 0.15);
+        this.filter.frequency.linearRampToValueAtTime(200 + val * 750, now + 0.15);
+      }
+    }
+
+    // =========================================================================
+    // MAIN AEROVERSE APPLICATION
+    // =========================================================================
+    class AeroverseApp {
+      constructor() {
+        this.currentView = 'intro';
+        this.audio = new AeroAudio();
+
+        // Persistent state
+        this.progress = this.loadProgress();
+        this.selectedAircraft = 'commercial';
+        this.selectedComponent = null;
+        this.selectedEngineStage = 'intake';
+        this.stallTriggeredOnce = false;
+
+        // Wind tunnel state
+        this.wt = { speed: 120, aoa: 6, density: 1.22, area: 45, camber: 3, thickness: 12 };
+        // Engine state
+        this.engineThrottle = 45;
+
+        // Three.js core
+        this.scene = null;
+        this.camera = null;
+        this.renderer = null;
+        this.clock = new THREE.Clock();
+
+        // Camera orbit state
+        this.orbit = { theta: 0.65, phi: 0.35, radius: 13.5, targetTheta: 0.65, targetPhi: 0.35, targetRadius: 13.5 };
+        this.isDragging = false;
+        this.lastPointer = { x: 0, y: 0 };
+
+        // Scene groups for each module
+        this.groups = {};
+        this.aircraftMeshGroup = null;
+        this.highlightRing = null;
+
+        // Wind tunnel 3D refs
+        this.airfoilMesh = null;
+        this.streamParticles = [];
+        this.liftArrow = null;
+        this.dragArrow = null;
+
+        // Engine 3D refs
+        this.engineFan = null;
+        this.engineCompressor = null;
+        this.engineTurbine = null;
+        this.engineParticles = [];
+        this.engineCombustLight = null;
+        this.enginePlume = null;
+
+        this.initThree();
+        this.buildAllScenes();
+        this.bindEvents();
+        this.renderStaticUI();
+        this.navigate('intro');
+        this.animate();
+      }
+
+      loadProgress() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('aeroverse_progress_v1'));
+          if (saved && Array.isArray(saved.missions) && Array.isArray(saved.components)) return saved;
+        } catch (e) {}
+        return { missions: [], components: [] };
+      }
+
+      saveProgress() {
+        try { localStorage.setItem('aeroverse_progress_v1', JSON.stringify(this.progress)); } catch (e) {}
+        this.updateProgressUI();
+      }
+
+      resetProgress() {
+        this.progress = { missions: [], components: [] };
+        this.stallTriggeredOnce = false;
+        this.saveProgress();
+        this.renderStaticUI();
+        this.showToast('Progress Reset', 'All missions and badges cleared.', 'info');
+      }
+
+      completeMission(id) {
+        if (this.progress.missions.includes(id)) return;
+        this.progress.missions.push(id);
+        this.saveProgress();
+        const m = MISSIONS_DATA.find(x => x.id === id);
+        if (m) this.showToast(`MISSION COMPLETE: ${m.badge}`, m.title, 'success');
+        this.renderMissions();
+      }
+
+      showToast(title, msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `hud-panel rounded-lg px-4 py-3 fade-in border ${type === 'success' ? 'border-cyanGlow/70' : 'border-slate-600'}`;
+        el.innerHTML = `
+          <div class="font-mono text-[10px] tracking-widest ${type === 'success' ? 'text-cyanGlow' : 'text-slate-300'}">${title}</div>
+          <div class="text-xs text-white font-semibold mt-0.5">${msg}</div>
+        `;
+        container.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.4s'; setTimeout(() => el.remove(), 400); }, 3600);
+      }
+
+      // -----------------------------------------------------------------------
+      // THREE.JS INITIALIZATION
+      // -----------------------------------------------------------------------
+      initThree() {
+        const container = document.getElementById('canvas-container');
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x020617);
+        this.scene.fog = new THREE.FogExp2(0x020617, 0.018);
+
+        this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        this.camera.position.set(8, 4, 12);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+        container.appendChild(this.renderer.domElement);
+
+        // Global Lighting
+        const ambient = new THREE.AmbientLight(0x94a3b8, 0.65);
+        this.scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        keyLight.position.set(12, 18, 12);
+        this.scene.add(keyLight);
+
+        const cyanRim = new THREE.DirectionalLight(0x00f0ff, 0.85);
+        cyanRim.position.set(-14, 6, -10);
+        this.scene.add(cyanRim);
+
+        const warmFill = new THREE.PointLight(0xf97316, 0.45, 35);
+        warmFill.position.set(0, -6, 6);
+        this.scene.add(warmFill);
+      }
+
+      buildAllScenes() {
+        this.groups.intro = new THREE.Group();
+        this.groups.hub = new THREE.Group();
+        this.groups.explorer = new THREE.Group();
+        this.groups.windtunnel = new THREE.Group();
+        this.groups.engine = new THREE.Group();
+        this.groups.academy = this.groups.hub; // Share ambient hub grid
+
+        this.buildIntroScene();
+        this.buildHubScene();
+        this.buildExplorerScene();
+        this.buildWindTunnelScene();
+        this.buildEngineScene();
+
+        Object.values(this.groups).forEach(g => {
+          if (!this.scene.children.includes(g)) this.scene.add(g);
+        });
+      }
+
+      // Clean sculpted procedural aircraft builder
+      createSculptedAircraft(cfg) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.72, roughness: 0.28 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.9, roughness: 0.1, emissive: 0x0284c7, emissiveIntensity: 0.25 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: cfg.accent, metalness: 0.5, roughness: 0.35, emissive: cfg.accent, emissiveIntensity: 0.15 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.5 });
+
+        // Fuselage (smooth lathe profile)
+        const pts = [];
+        for (let i = 0; i <= 20; i++) {
+          const t = i / 20; // 0 nose -> 1 tail
+          let r = 0.0;
+          if (t < 0.2) r = Math.sin((t / 0.2) * Math.PI * 0.5) * 0.58;
+          else if (t < 0.72) r = 0.58;
+          else r = 0.58 * (1 - Math.pow((t - 0.72) / 0.28, 1.4));
+          pts.push(new THREE.Vector2(Math.max(0.01, r), (t - 0.5) * 10.2));
+        }
+        const fuseGeo = new THREE.LatheGeometry(pts, 24);
+        fuseGeo.rotateX(Math.PI / 2);
+        const fuselage = new THREE.Mesh(fuseGeo, bodyMat);
+        group.add(fuselage);
+
+        // Cockpit canopy
+        const canopyGeo = new THREE.SphereGeometry(0.46, 16, 12);
+        canopyGeo.scale(0.82, 0.58, 1.9);
+        const canopy = new THREE.Mesh(canopyGeo, glassMat);
+        canopy.position.set(0, 0.42, -3.5);
+        group.add(canopy);
+
+        // Main Swept Wing shape
+        const wingShape = new THREE.Shape();
+        const span = cfg.type === 'GLIDER' ? 8.2 : (cfg.type === 'CARGO' ? 7.0 : (cfg.type === 'SUPERSONIC' ? 4.4 : 6.2));
+        const sweep = cfg.type === 'SUPERSONIC' ? 3.8 : (cfg.type === 'FIGHTER' ? 3.2 : (cfg.type === 'GLIDER' ? 0.8 : 2.3));
+        const tipChord = cfg.type === 'GLIDER' ? 0.35 : (cfg.type === 'SUPERSONIC' ? 0.5 : 0.75);
+        const rootChord = cfg.type === 'SUPERSONIC' ? 4.8 : (cfg.type === 'FIGHTER' ? 3.6 : 2.2);
+
+        wingShape.moveTo(0, -rootChord * 0.4);
+        wingShape.lineTo(span, sweep - rootChord * 0.4);
+        wingShape.lineTo(span, sweep - rootChord * 0.4 + tipChord);
+        wingShape.lineTo(0, rootChord * 0.6);
+        wingShape.closePath();
+
+        const wingExtrude = new THREE.ExtrudeGeometry(wingShape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+        wingExtrude.rotateX(Math.PI / 2);
+
+        const rightWing = new THREE.Mesh(wingExtrude, bodyMat);
+        const leftWing = rightWing.clone();
+        leftWing.scale.x = -1;
+        const wingY = cfg.type === 'CARGO' ? 0.42 : -0.1;
+        rightWing.position.set(0, wingY, -0.3);
+        leftWing.position.set(0, wingY, -0.3);
+        group.add(rightWing, leftWing);
+
+        // Upper wing for biplane
+        if (cfg.type === 'HISTORICAL') {
+          const topR = rightWing.clone();
+          const topL = leftWing.clone();
+          topR.position.y = 0.85; topL.position.y = 0.85;
+          group.add(topR, topL);
+        }
+
+        // Winglets
+        if (cfg.type === 'COMMERCIAL' || cfg.type === 'GLIDER' || cfg.type === 'CARGO') {
+          const wlGeo = new THREE.BoxGeometry(0.08, 0.9, 0.55);
+          const wlR = new THREE.Mesh(wlGeo, accentMat);
+          wlR.position.set(span - 0.1, wingY + 0.42, sweep - 0.8);
+          wlR.rotation.z = -0.25;
+          const wlL = wlR.clone();
+          wlL.position.x = -(span - 0.1);
+          wlL.rotation.z = 0.25;
+          group.add(wlR, wlL);
+        }
+
+        // Vertical Stabilizer
+        const vShape = new THREE.Shape();
+        vShape.moveTo(0, 0);
+        vShape.lineTo(1.8, 0);
+        vShape.lineTo(2.4, 2.0);
+        vShape.lineTo(1.5, 2.0);
+        vShape.closePath();
+        const vGeo = new THREE.ExtrudeGeometry(vShape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02 });
+        vGeo.rotateY(-Math.PI / 2);
+        const vStab = new THREE.Mesh(vGeo, accentMat);
+        vStab.position.set(0.05, 0.25, 3.0);
+        group.add(vStab);
+
+        // Horizontal Stabilizer
+        if (cfg.type !== 'SUPERSONIC') {
+          const hShape = new THREE.Shape();
+          hShape.moveTo(0, 0);
+          hShape.lineTo(2.5, 0.85);
+          hShape.lineTo(2.5, 1.35);
+          hShape.lineTo(0, 1.15);
+          hShape.closePath();
+          const hGeo = new THREE.ExtrudeGeometry(hShape, { depth: 0.08, bevelEnabled: false });
+          hGeo.rotateX(Math.PI / 2);
+          const hR = new THREE.Mesh(hGeo, bodyMat);
+          const hL = hR.clone(); hL.scale.x = -1;
+          const hY = cfg.type === 'CARGO' ? 2.15 : 0.12;
+          hR.position.set(0, hY, 3.9); hL.position.set(0, hY, 3.9);
+          group.add(hR, hL);
+        }
+
+        // Engines (skip for glider)
+        if (cfg.type !== 'GLIDER') {
+          const engGeo = new THREE.CylinderGeometry(0.32, 0.28, 1.65, 20);
+          engGeo.rotateX(Math.PI / 2);
+          const coreGlow = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+
+          if (cfg.type === 'HISTORICAL') {
+            const prop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 0.08), darkMat);
+            prop.position.set(0, 0, -5.2);
+            group.add(prop);
+          } else {
+            const engCount = cfg.type === 'CARGO' ? [-3.4, -2.0, 2.0, 3.4] : [-2.1, 2.1];
+            engCount.forEach(x => {
+              const e = new THREE.Mesh(engGeo, darkMat);
+              e.position.set(x, wingY - 0.42, -0.45);
+              const intake = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.3, 20), coreGlow);
+              intake.position.set(0, 0, -0.84);
+              e.add(intake);
+              group.add(e);
+            });
+          }
+        }
+
+        // Landing Gear indicator
+        const wheelGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.12, 16);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const noseWheel = new THREE.Mesh(wheelGeo, darkMat);
+        noseWheel.position.set(0, -0.85, -3.2);
+        group.add(noseWheel);
+
+        group.scale.setScalar(cfg.scale || 1);
+        return group;
+      }
+
+      // --- 1. INTRO SCENE ---
+      buildIntroScene() {
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for (let i = 0; i < 650; i++) {
+          starPos.push((Math.random() - 0.5) * 110, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 110);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.18, transparent: true, opacity: 0.75 }));
+        this.groups.intro.add(stars);
+
+        // Glowing cloud planes
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.06, side: THREE.DoubleSide });
+        for (let i = 0; i < 16; i++) {
+          const c = new THREE.Mesh(new THREE.PlaneGeometry(18 + Math.random() * 14, 6 + Math.random() * 5), cloudMat);
+          c.position.set((Math.random() - 0.5) * 32, (Math.random() - 0.5) * 10 - 2, -6 - Math.random() * 18);
+          this.groups.intro.add(c);
+        }
+
+        const heroPlane = this.createSculptedAircraft(AIRCRAFT_DATA.commercial);
+        heroPlane.position.set(0, 0.4, 0);
+        heroPlane.rotation.y = 0.45;
+        heroPlane.name = 'heroPlane';
+        this.groups.intro.add(heroPlane);
+      }
+
+      // --- 2. HUB SCENE ---
+      buildHubScene() {
+        const grid = new THREE.GridHelper(60, 40, 0x00f0ff, 0x0f172a);
+        grid.position.y = -3.8;
+        grid.material.opacity = 0.35;
+        grid.material.transparent = true;
+        this.groups.hub.add(grid);
+
+        const holoPlane = this.createSculptedAircraft(AIRCRAFT_DATA.supersonic);
+        holoPlane.position.set(0, 1.2, -5);
+        holoPlane.scale.setScalar(0.85);
+        holoPlane.name = 'holoPlane';
+        this.groups.hub.add(holoPlane);
+      }
+
+      // --- 3. EXPLORER SCENE ---
+      buildExplorerScene() {
+        const grid = new THREE.GridHelper(32, 24, 0x00f0ff, 0x1e293b);
+        grid.position.y = -2.2;
+        grid.material.transparent = true;
+        grid.material.opacity = 0.4;
+        this.groups.explorer.add(grid);
+
+        this.aircraftMeshGroup = new THREE.Group();
+        this.groups.explorer.add(this.aircraftMeshGroup);
+
+        // Glowing component highlight marker ring
+        const ringGeo = new THREE.RingGeometry(0.45, 0.62, 32);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+        this.highlightRing = new THREE.Mesh(ringGeo, ringMat);
+        this.highlightRing.visible = false;
+        this.groups.explorer.add(this.highlightRing);
+
+        this.loadExplorerAircraft('commercial');
+      }
+
+      loadExplorerAircraft(key) {
+        this.selectedAircraft = key;
+        const cfg = AIRCRAFT_DATA[key];
+        while (this.aircraftMeshGroup.children.length > 0) {
+          this.aircraftMeshGroup.remove(this.aircraftMeshGroup.children[0]);
+        }
+        const model = this.createSculptedAircraft(cfg);
+        this.aircraftMeshGroup.add(model);
+
+        document.getElementById('exp-ac-type').textContent = cfg.type;
+        document.getElementById('exp-ac-name').textContent = cfg.name;
+        document.getElementById('exp-ac-desc').textContent = cfg.desc;
+        document.getElementById('exp-ac-specs').innerHTML = Object.entries(cfg.specs).map(([k, v]) => `
+          <div class="p-1.5 rounded bg-slate-900/70 border border-slate-800">
+            <div class="text-[9px] text-slate-400">${k}</div>
+            <div class="text-white font-semibold">${v}</div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.ac-cat-btn').forEach(btn => {
+          const active = btn.dataset.key === key;
+          btn.className = `ac-cat-btn text-left px-2.5 py-2 rounded-lg font-mono text-[11px] border transition ${active ? 'bg-cyanGlow/15 border-cyanGlow text-cyanGlow' : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:border-slate-600'}`;
+        });
+      }
+
+      selectComponent(id) {
+        const comp = COMPONENTS_DATA.find(c => c.id === id);
+        if (!comp) return;
+        this.selectedComponent = id;
+
+        if (!this.progress.components.includes(id)) {
+          this.progress.components.push(id);
+          this.saveProgress();
+          if (this.progress.components.length >= 5) this.completeMission('m4');
+        }
+
+        document.getElementById('comp-title').textContent = comp.name;
+        document.getElementById('comp-details').innerHTML = `
+          <div><div class="font-mono text-[9px] text-cyanGlow tracking-widest">WHAT IS IT?</div><p>${comp.what}</p></div>
+          <div><div class="font-mono text-[9px] text-cyanGlow tracking-widest">WHAT DOES IT DO?</div><p>${comp.does}</p></div>
+          <div><div class="font-mono text-[9px] text-cyanGlow tracking-widest">WHY IS IT IMPORTANT?</div><p>${comp.why}</p></div>
+          <div><div class="font-mono text-[9px] text-warnOrange tracking-widest">HOW DOES IT AFFECT FLIGHT?</div><p>${comp.effect}</p></div>
+        `;
+
+        this.highlightRing.position.set(comp.pos[0], comp.pos[1], comp.pos[2]);
+        this.highlightRing.visible = true;
+        this.renderComponentList();
+      }
+
+      // --- 4. WIND TUNNEL SCENE ---
+      buildWindTunnelScene() {
+        // Tunnel wireframe chamber
+        const boxGeo = new THREE.BoxGeometry(16, 6.5, 7);
+        const edges = new THREE.EdgesGeometry(boxGeo);
+        const chamber = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.28 }));
+        this.groups.windtunnel.add(chamber);
+
+        // Floor grid inside tunnel
+        const floorGrid = new THREE.GridHelper(16, 16, 0x00f0ff, 0x1e293b);
+        floorGrid.position.y = -3.25;
+        floorGrid.material.transparent = true;
+        floorGrid.material.opacity = 0.25;
+        this.groups.windtunnel.add(floorGrid);
+
+        // Parametric NACA Airfoil Mesh
+        this.airfoilMesh = new THREE.Mesh(
+          this.generateAirfoilGeometry(this.wt.camber / 100, this.wt.thickness / 100),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.22, emissive: 0x0ea5e9, emissiveIntensity: 0.1 })
+        );
+        this.groups.windtunnel.add(this.airfoilMesh);
+
+        // Force Vectors (Arrows)
+        this.liftArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 2.5, 0x00f0ff, 0.55, 0.35);
+        this.dragArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.2, 0xf97316, 0.45, 0.28);
+        this.groups.windtunnel.add(this.liftArrow, this.dragArrow);
+
+        // Animated airflow streamline particles
+        const pGeo = new THREE.SphereGeometry(0.065, 6, 6);
+        for (let i = 0; i < 110; i++) {
+          const isUpper = i % 2 === 0;
+          const mat = new THREE.MeshBasicMaterial({ color: isUpper ? 0x00f0ff : 0x38bdf8, transparent: true, opacity: 0.85 });
+          const mesh = new THREE.Mesh(pGeo, mat);
+          const yBase = ((i % 11) - 5) * 0.48;
+          const zBase = (Math.floor(i / 22) - 2) * 0.85;
+          mesh.position.set(-7.5 + Math.random() * 15, yBase, zBase);
+          this.groups.windtunnel.add(mesh);
+          this.streamParticles.push({ mesh, yBase, zBase, phase: Math.random() * Math.PI * 2 });
+        }
+
+        this.updateWindParams();
+      }
+
+      generateAirfoilGeometry(m, t) {
+        // NACA 4-digit parametric profile
+        const shape = new THREE.Shape();
+        const c = 4.6; // chord length
+        const p = 0.4; // max camber position
+        const steps = 36;
+        const upper = [];
+        const lower = [];
+
+        for (let i = 0; i <= steps; i++) {
+          const xNorm = i / steps;
+          const x = (xNorm - 0.35) * c;
+          const yt = 5 * t * (0.2969 * Math.sqrt(xNorm) - 0.1260 * xNorm - 0.3516 * xNorm * xNorm + 0.2843 * Math.pow(xNorm, 3) - 0.1015 * Math.pow(xNorm, 4)) * c;
+          let yc = 0;
+          if (m > 0) {
+            yc = xNorm < p
+              ? (m / (p * p)) * (2 * p * xNorm - xNorm * xNorm) * c
+              : (m / ((1 - p) * (1 - p))) * ((1 - 2 * p) + 2 * p * xNorm - xNorm * xNorm) * c;
+          }
+          upper.push([x, yc + yt]);
+          lower.push([x, yc - yt]);
+        }
+
+        shape.moveTo(upper[0][0], upper[0][1]);
+        upper.forEach(pt => shape.lineTo(pt[0], pt[1]));
+        for (let i = lower.length - 1; i >= 0; i--) shape.lineTo(lower[i][0], lower[i][1]);
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 3.8, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+        geo.translate(0, 0, -1.9);
+        return geo;
+      }
+
+      updateWindParams() {
+        const s = parseFloat(document.getElementById('sl-speed').value);
+        const aoa = parseFloat(document.getElementById('sl-aoa').value);
+        const rho = parseFloat(document.getElementById('sl-density').value);
+        const area = parseFloat(document.getElementById('sl-area').value);
+        const camber = parseFloat(document.getElementById('sl-camber').value);
+        const thick = parseFloat(document.getElementById('sl-thickness').value);
+
+        const morphChanged = camber !== this.wt.camber || thick !== this.wt.thickness;
+        this.wt = { speed: s, aoa, density: rho, area, camber, thickness: thick };
+
+        document.getElementById('val-speed').textContent = `${s} m/s`;
+        document.getElementById('val-aoa').textContent = `${aoa.toFixed(1)}°`;
+        document.getElementById('val-density').textContent = `${rho.toFixed(2)} kg/m³`;
+        document.getElementById('val-area').textContent = `${area} m²`;
+        document.getElementById('val-camber').textContent = `${camber.toFixed(1)}%`;
+        document.getElementById('val-thickness').textContent = `${thick}%`;
+
+        if (this.airfoilMesh) {
+          this.airfoilMesh.rotation.z = -(aoa * Math.PI) / 180;
+          if (morphChanged) {
+            this.airfoilMesh.geometry.dispose();
+            this.airfoilMesh.geometry = this.generateAirfoilGeometry(camber / 100, thick / 100);
+          }
+        }
+
+        // Physics model
+        const stallAngle = 15 + camber * 0.25;
+        const aoaRad = (aoa * Math.PI) / 180;
+        let Cl = 0.11 * (aoa + camber * 1.45);
+        let status = 'ATTACHED';
+
+        if (aoa > stallAngle) {
+          const drop = (aoa - stallAngle) * 0.14;
+          Cl = Math.max(0.25, 0.11 * (stallAngle + camber * 1.45) - drop);
+          status = 'STALLED';
+          this.stallTriggeredOnce = true;
+        } else if (aoa > stallAngle - 2.5) {
+          status = 'TRANSITIONAL';
+        }
+
+        const cd0 = 0.014 + (thick / 100) * 0.06;
+        const cdInduced = (Cl * Cl) / (Math.PI * 8.0 * 0.85);
+        const cdStall = status === 'STALLED' ? (aoa - stallAngle) * 0.055 : 0;
+        const Cd = cd0 + cdInduced + cdStall;
+
+        const q = 0.5 * rho * s * s;
+        const liftKN = (q * area * Cl) / 1000;
+        const dragKN = (q * area * Cd) / 1000;
+        const ld = Cd > 0 ? Cl / Cd : 0;
+        const re = (rho * s * 2.5) / 1.81e-5;
+
+        // Readouts
+        document.getElementById('out-lift').textContent = `${liftKN.toFixed(1)} kN`;
+        document.getElementById('out-drag').textContent = `${dragKN.toFixed(1)} kN`;
+        document.getElementById('out-clcd').textContent = `${Cl.toFixed(2)} / ${Cd.toFixed(3)}`;
+        document.getElementById('out-ld').textContent = `${ld.toFixed(1)} : 1`;
+        document.getElementById('out-reynolds').textContent = `${(re / 1e7).toFixed(2)} × 10⁷`;
+
+        const badge = document.getElementById('wt-flow-status');
+        const warn = document.getElementById('stall-warning');
+        if (status === 'STALLED') {
+          badge.textContent = 'STALLED';
+          badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-warnOrange/20 text-warnOrange border border-warnOrange/60';
+          warn.classList.remove('hidden');
+        } else if (status === 'TRANSITIONAL') {
+          badge.textContent = 'TRANSITIONAL';
+          badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/40';
+          warn.classList.add('hidden');
+        } else {
+          badge.textContent = 'ATTACHED';
+          badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-cyanGlow/15 text-cyanGlow border border-cyanGlow/40';
+          warn.classList.add('hidden');
+        }
+
+        // Update 3D force arrows
+        if (this.liftArrow && this.dragArrow) {
+          const liftLen = Math.max(0.4, Math.min(3.8, Math.abs(liftKN) / 160));
+          const dragLen = Math.max(0.3, Math.min(3.2, dragKN / 30));
+          this.liftArrow.setDirection(new THREE.Vector3(0, liftKN >= 0 ? 1 : -1, 0));
+          this.liftArrow.setLength(liftLen, 0.45, 0.25);
+          this.dragArrow.setLength(dragLen, 0.4, 0.22);
+        }
+
+        // Explanation box
+        const expEl = document.getElementById('wt-explanation');
+        if (status === 'STALLED') {
+          expEl.innerHTML = `<span class="text-warnOrange font-semibold">Aerodynamic Stall Detected!</span> Beyond ${stallAngle.toFixed(1)}°, the airflow can no longer hug the steep upper surface. Pressure rises on top, Lift collapses, and swirling turbulent wakes spike Drag.`;
+        } else if (aoa <= 0) {
+          expEl.innerHTML = `At low or negative Angle of Attack, camber helps preserve slight positive lift around 0°, while very negative angles push air upward, generating <span class="text-cyanGlow">downforce</span>.`;
+        } else if (rho < 0.7) {
+          expEl.innerHTML = `At <span class="text-cyanGlow">low air density</span> (high altitude), fewer air molecules strike the wing per second. Aircraft must fly faster or increase Angle of Attack to maintain Lift.`;
+        } else {
+          expEl.innerHTML = `Smooth, attached airflow accelerates over the curved upper surface, lowering static pressure while the lower surface deflects air downward (downwash). This pressure differential + Newton’s 3rd Law generates <span class="text-cyanGlow">${liftKN.toFixed(1)} kN</span> of Lift.`;
+        }
+
+        this.updatePolarCurve(aoa, Cl, stallAngle, camber);
+
+        // Audio response
+        if (this.currentView === 'windtunnel') this.audio.setIntensity(s / 300);
+
+        // Mission checks
+        if (liftKN >= 350 && status !== 'STALLED') this.completeMission('m1');
+        if (ld >= 14 && status === 'ATTACHED') this.completeMission('m2');
+        if (this.stallTriggeredOnce && status === 'ATTACHED' && aoa <= 8) this.completeMission('m3');
+      }
+
+      updatePolarCurve(curAoa, curCl, stallAngle, camber) {
+        let d = '';
+        for (let a = -10; a <= 25; a += 1) {
+          let c = 0.11 * (a + camber * 1.45);
+          if (a > stallAngle) c = Math.max(0.25, 0.11 * (stallAngle + camber * 1.45) - (a - stallAngle) * 0.14);
+          const x = 20 + ((a + 10) / 35) * 210;
+          const y = 75 - c * 28;
+          d += (a === -10 ? 'M' : 'L') + `${x.toFixed(1)},${Math.max(8, Math.min(82, y)).toFixed(1)} `;
+        }
+        document.getElementById('polar-curve-path').setAttribute('d', d);
+        const dotX = 20 + ((curAoa + 10) / 35) * 210;
+        const dotY = Math.max(8, Math.min(82, 75 - curCl * 28));
+        document.getElementById('polar-dot').setAttribute('cx', dotX);
+        document.getElementById('polar-dot').setAttribute('cy', dotY);
+      }
+
+      resetWindTunnel() {
+        document.getElementById('sl-speed').value = 120;
+        document.getElementById('sl-aoa').value = 6;
+        document.getElementById('sl-density').value = 1.22;
+        document.getElementById('sl-area').value = 45;
+        document.getElementById('sl-camber').value = 3;
+        document.getElementById('sl-thickness').value = 12;
+        this.updateWindParams();
+      }
+
+      // --- 5. JET ENGINE SCENE ---
+      buildEngineScene() {
+        const casingMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.18 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6, roughness: 0.3, emissive: 0xea580c, emissiveIntensity: 0.7 });
+
+        // Cutaway Outer Nacelle
+        const nacelleGeo = new THREE.CylinderGeometry(2.1, 1.8, 7.6, 32, 1, true, 0, Math.PI * 1.45);
+        nacelleGeo.rotateZ(Math.PI / 2);
+        const nacelle = new THREE.Mesh(nacelleGeo, casingMat);
+        this.groups.engine.add(nacelle);
+
+        // Central Shaft
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 7.2, 16).rotateZ(Math.PI / 2), bladeMat);
+        this.groups.engine.add(shaft);
+
+        // Fan Rotor
+        this.engineFan = new THREE.Group();
+        for (let i = 0; i < 16; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.75, 0.38), bladeMat);
+          const ang = (i / 16) * Math.PI * 2;
+          b.position.set(0, Math.cos(ang) * 0.95, Math.sin(ang) * 0.95);
+          b.rotation.x = ang;
+          b.rotation.y = 0.35;
+          this.engineFan.add(b);
+        }
+        this.engineFan.position.x = -3.1;
+        this.groups.engine.add(this.engineFan);
+
+        // Compressor Stages
+        this.engineCompressor = new THREE.Group();
+        [-1.8, -1.2, -0.6].forEach((px, idx) => {
+          const r = 1.25 - idx * 0.12;
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.18, 20).rotateZ(Math.PI / 2), bladeMat);
+          disc.position.x = px;
+          this.engineCompressor.add(disc);
+        });
+        this.groups.engine.add(this.engineCompressor);
+
+        // Combustor Chamber
+        const combustor = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.32, 12, 24).rotateY(Math.PI / 2), goldMat);
+        combustor.position.x = 0.6;
+        this.groups.engine.add(combustor);
+
+        this.engineCombustLight = new THREE.PointLight(0xf97316, 2.2, 12);
+        this.engineCombustLight.position.set(0.6, 0, 0);
+        this.groups.engine.add(this.engineCombustLight);
+
+        // Turbine Stages
+        this.engineTurbine = new THREE.Group();
+        [1.9, 2.45].forEach((px, idx) => {
+          const r = 1.05 + idx * 0.15;
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.18, 18).rotateZ(Math.PI / 2), goldMat);
+          disc.position.x = px;
+          this.engineTurbine.add(disc);
+        });
+        this.groups.engine.add(this.engineTurbine);
+
+        // Exhaust Plume
+        const plumeGeo = new THREE.ConeGeometry(1.15, 5.2, 24, 1, true);
+        plumeGeo.rotateZ(-Math.PI / 2);
+        const plumeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+        this.enginePlume = new THREE.Mesh(plumeGeo, plumeMat);
+        this.enginePlume.position.x = 5.6;
+        this.groups.engine.add(this.enginePlume);
+
+        // Engine Airflow Particles
+        const pGeo = new THREE.SphereGeometry(0.06, 6, 6);
+        for (let i = 0; i < 65; i++) {
+          const mesh = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+          const r = 0.45 + Math.random() * 1.15;
+          const ang = Math.random() * Math.PI * 2;
+          mesh.position.set(-4.5 + Math.random() * 11, Math.cos(ang) * r, Math.sin(ang) * r);
+          this.groups.engine.add(mesh);
+          this.engineParticles.push({ mesh, r, ang });
+        }
+
+        this.updateEngineParams();
+      }
+
+      updateEngineParams() {
+        const th = parseFloat(document.getElementById('sl-throttle').value);
+        this.engineThrottle = th;
+        document.getElementById('val-throttle').textContent = `${th}%`;
+        document.getElementById('out-thrust').textContent = `${Math.round(8 + th * 1.35)} kN`;
+        document.getElementById('out-rpm').textContent = Math.round(2200 + th * 98).toLocaleString();
+        document.getElementById('out-temp').textContent = `${Math.round(410 + th * 5.9)} °C`;
+        document.getElementById('out-fuel').textContent = `${(0.25 + th * 0.022).toFixed(2)} kg/s`;
+
+        if (this.engineCombustLight) this.engineCombustLight.intensity = 0.6 + (th / 100) * 3.2;
+        if (this.enginePlume) {
+          const s = 0.35 + (th / 100) * 1.1;
+          this.enginePlume.scale.set(s, 0.7 + (th / 100) * 0.4, 0.7 + (th / 100) * 0.4);
+          this.enginePlume.material.opacity = 0.1 + (th / 100) * 0.45;
+        }
+        if (this.currentView === 'engine') this.audio.setIntensity(th / 100);
+        if (th >= 90) this.completeMission('m5');
+      }
+
+      selectEngineStage(id) {
+        this.selectedEngineStage = id;
+        const st = ENGINE_STAGES.find(s => s.id === id);
+        if (!st) return;
+        document.getElementById('stage-badge').textContent = st.badge;
+        document.getElementById('stage-badge').style.color = st.color;
+        document.getElementById('stage-title').textContent = st.title;
+        document.getElementById('stage-desc').textContent = st.desc;
+        this.renderEngineStages();
+      }
+
+      // -----------------------------------------------------------------------
+      // UI RENDERING & NAVIGATION
+      // -----------------------------------------------------------------------
+      renderStaticUI() {
+        // Aircraft categories
+        document.getElementById('aircraft-category-list').innerHTML = Object.entries(AIRCRAFT_DATA).map(([k, v]) => `
+          <button data-key="${k}" onclick="app.loadExplorerAircraft('${k}')" class="ac-cat-btn text-left px-2.5 py-2 rounded-lg font-mono text-[11px] border bg-slate-900/50 border-slate-800 text-slate-300 hover:border-slate-600 transition">
+            ${v.type}
+          </button>
+        `).join('');
+        this.loadExplorerAircraft(this.selectedAircraft);
+        this.renderComponentList();
+        this.renderEngineStages();
+        this.selectEngineStage('intake');
+        this.renderMissions();
+        this.updateProgressUI();
+      }
+
+      renderComponentList() {
+        document.getElementById('component-list').innerHTML = COMPONENTS_DATA.map(c => {
+          const active = this.selectedComponent === c.id;
+          const seen = this.progress.components.includes(c.id);
+          return `
+            <button onclick="app.selectComponent('${c.id}')" class="text-left px-2.5 py-1.5 rounded-md font-mono text-[11px] border flex items-center justify-between transition ${active ? 'bg-cyanGlow/15 border-cyanGlow text-cyanGlow' : 'bg-slate-900/40 border-slate-800/80 text-slate-300 hover:border-slate-600'}">
+              <span>${c.name}</span>
+              ${seen ? '<span class="w-1.5 h-1.5 rounded-full bg-cyanGlow"></span>' : ''}
+            </button>
+          `;
+        }).join('');
+        document.getElementById('explorer-inspected-badge').textContent = `${this.progress.components.length}/13`;
+      }
+
+      renderEngineStages() {
+        document.getElementById('engine-stages-list').innerHTML = ENGINE_STAGES.map(s => {
+          const active = this.selectedEngineStage === s.id;
+          return `
+            <button onclick="app.selectEngineStage('${s.id}')" class="w-full text-left px-3 py-2 rounded-lg font-mono text-[11px] border transition ${active ? 'bg-slate-800/90 border-cyanGlow text-white' : 'bg-slate-900/40 border-slate-800 text-slate-300 hover:border-slate-600'}">
+              <div class="text-[9px]" style="color:${s.color}">${s.badge}</div>
+              <div class="font-semibold">${s.title}</div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      renderMissions() {
+        document.getElementById('missions-list').innerHTML = MISSIONS_DATA.map(m => {
+          const done = this.progress.missions.includes(m.id);
+          return `
+            <div class="hud-panel rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${done ? 'border-cyanGlow/60' : ''}">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full ${done ? 'bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40' : 'bg-slate-800 text-slate-400'}">
+                    ${done ? '✓ UNLOCKED: ' + m.badge : 'BADGE: ' + m.badge}
+                  </span>
+                </div>
+                <h3 class="font-display font-bold text-base text-white">${m.title}</h3>
+                <p class="text-xs text-slate-300/90 mt-0.5">${m.desc}</p>
+              </div>
+              <button onclick="app.navigate('${m.module}')" class="aero-btn shrink-0 px-4 py-2 rounded-lg font-mono text-xs border ${done ? 'bg-slate-900/50 border-slate-700 text-slate-300' : 'bg-cyanGlow/15 border-cyanGlow/60 text-cyanGlow'}">
+                ${done ? 'REPLAY' : 'START MISSION →'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateProgressUI() {
+        const mCount = this.progress.missions.length;
+        const cCount = this.progress.components.length;
+        const pct = Math.round(((mCount / 5) * 0.65 + (cCount / 13) * 0.35) * 100);
+        document.getElementById('hub-progress-pct').textContent = `${pct}%`;
+        document.getElementById('hub-progress-bar').style.width = `${pct}%`;
+        document.getElementById('hub-missions-count').textContent = `${mCount} / 5`;
+        document.getElementById('hub-components-count').textContent = `${cCount} / 13`;
+        document.getElementById('academy-score').textContent = `${mCount} / 5`;
+
+        document.getElementById('hub-achievements').innerHTML = MISSIONS_DATA.map(m => {
+          const done = this.progress.missions.includes(m.id);
+          return `
+            <div class="p-2.5 rounded-lg border text-center font-mono ${done ? 'bg-cyanGlow/10 border-cyanGlow/50 text-cyanGlow' : 'bg-slate-900/50 border-slate-800 text-slate-500'}">
+              <div class="text-lg mb-0.5">${done ? '★' : '☆'}</div>
+              <div class="text-[9px] tracking-wider font-bold">${m.badge}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      enterFromIntro(target) {
+        this.audio.setEnabled(true);
+        this.updateAudioIcons();
+        this.navigate(target);
+      }
+
+      navigate(view) {
+        this.currentView = view;
+        ['intro', 'hub', 'explorer', 'windtunnel', 'engine', 'academy'].forEach(v => {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        });
+
+        document.getElementById('global-header').classList.toggle('hidden', view === 'intro');
+        document.querySelectorAll('.nav-pill').forEach(btn => {
+          const active = btn.dataset.nav === view;
+          btn.className = `nav-pill px-2.5 sm:px-3 py-1.5 rounded-md font-mono text-[10px] sm:text-xs tracking-wider border transition whitespace-nowrap ${active ? 'bg-cyanGlow/15 border-cyanGlow text-cyanGlow' : 'border-transparent hover:border-cyanGlow/40 text-slate-300 hover:text-white'}`;
+        });
+
+        // Toggle 3D Scene visibility
+        this.groups.intro.visible = view === 'intro';
+        this.groups.hub.visible = (view === 'hub' || view === 'academy');
+        this.groups.explorer.visible = view === 'explorer';
+        this.groups.windtunnel.visible = view === 'windtunnel';
+        this.groups.engine.visible = view === 'engine';
+
+        this.resetCamera();
+        if (view === 'windtunnel') this.updateWindParams();
+        if (view === 'engine') this.updateEngineParams();
+      }
+
+      resetCamera() {
+        if (this.currentView === 'windtunnel') {
+          this.orbit = { theta: 0.0, phi: 0.08, radius: 11.2, targetTheta: 0.0, targetPhi: 0.08, targetRadius: 11.2 };
+        } else if (this.currentView === 'engine') {
+          this.orbit = { theta: 0.45, phi: 0.25, radius: 10.5, targetTheta: 0.45, targetPhi: 0.25, targetRadius: 10.5 };
+        } else {
+          this.orbit = { theta: 0.65, phi: 0.32, radius: 13.5, targetTheta: 0.65, targetPhi: 0.32, targetRadius: 13.5 };
+        }
+      }
+
+      toggleAudio() {
+        this.audio.setEnabled(!this.audio.enabled);
+        this.updateAudioIcons();
+      }
+
+      updateAudioIcons() {
+        document.getElementById('audio-icon-on').classList.toggle('hidden', !this.audio.enabled);
+        document.getElementById('audio-icon-off').classList.toggle('hidden', this.audio.enabled);
+      }
+
+      toggleFullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      }
+
+      // -----------------------------------------------------------------------
+      // EVENTS: ORBIT DRAG, ZOOM, RESIZE
+      // -----------------------------------------------------------------------
+      bindEvents() {
+        const el = this.renderer.domElement;
+        const onDown = (x, y) => { this.isDragging = true; this.lastPointer = { x, y }; };
+        const onMove = (x, y) => {
+          if (!this.isDragging || this.currentView === 'intro') return;
+          const dx = x - this.lastPointer.x;
+          const dy = y - this.lastPointer.y;
+          this.orbit.targetTheta -= dx * 0.008;
+          this.orbit.targetPhi = Math.max(-0.6, Math.min(1.25, this.orbit.targetPhi + dy * 0.008));
+          this.lastPointer = { x, y };
+        };
+        const onUp = () => { this.isDragging = false; };
+
+        el.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onUp);
+
+        el.addEventListener('touchstart', e => { if (e.touches[0]) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        window.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        window.addEventListener('touchend', onUp);
+
+        el.addEventListener('wheel', e => {
+          if (this.currentView === 'intro') return;
+          this.orbit.targetRadius = Math.max(5.5, Math.min(24, this.orbit.targetRadius + e.deltaY * 0.01));
+        }, { passive: true });
+
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // ANIMATION LOOP
+      // -----------------------------------------------------------------------
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        const dt = Math.min(0.05, this.clock.getDelta());
+        const t = this.clock.elapsedTime;
+
+        // Smooth camera orbit interpolation
+        if (this.currentView === 'intro') {
+          this.camera.position.set(Math.sin(t * 0.18) * 3.5, 1.8 + Math.sin(t * 0.3) * 0.4, 11.5 - Math.sin(t * 0.12) * 1.2);
+          this.camera.lookAt(0, 0.2, 0);
+          const hero = this.groups.intro.getObjectByName('heroPlane');
+          if (hero) { hero.position.y = 0.4 + Math.sin(t * 0.9) * 0.25; hero.rotation.z = Math.sin(t * 0.5) * 0.06; }
+        } else {
+          this.orbit.theta += (this.orbit.targetTheta - this.orbit.theta) * 0.08;
+          this.orbit.phi += (this.orbit.targetPhi - this.orbit.phi) * 0.08;
+          this.orbit.radius += (this.orbit.targetRadius - this.orbit.radius) * 0.08;
+          this.camera.position.set(
+            this.orbit.radius * Math.sin(this.orbit.theta) * Math.cos(this.orbit.phi),
+            this.orbit.radius * Math.sin(this.orbit.phi),
+            this.orbit.radius * Math.cos(this.orbit.theta) * Math.cos(this.orbit.phi)
+          );
+          this.camera.lookAt(0, 0, 0);
+        }
+
+        // Hub ambient motion
+        if (this.groups.hub.visible) {
+          const hp = this.groups.hub.getObjectByName('holoPlane');
+          if (hp) { hp.rotation.y = t * 0.25; hp.position.y = 1.2 + Math.sin(t * 1.1) * 0.35; }
+        }
+
+        // Explorer highlight ring pulse
+        if (this.groups.explorer.visible && this.highlightRing.visible) {
+          this.highlightRing.lookAt(this.camera.position);
+          const s = 1 + Math.sin(t * 5) * 0.18;
+          this.highlightRing.scale.set(s, s, 1);
+        }
+
+        // Wind tunnel airflow particles
+        if (this.groups.windtunnel.visible) {
+          const speedMult = (this.wt.speed / 120) * 8.5;
+          const isStalled = this.wt.aoa > 15 + this.wt.camber * 0.25;
+          const aoaRad = (this.wt.aoa * Math.PI) / 180;
+
+          this.streamParticles.forEach(p => {
+            p.mesh.position.x += speedMult * dt;
+            if (p.mesh.position.x > 7.8) {
+              p.mesh.position.x = -7.8;
+              p.mesh.position.y = p.yBase;
+            }
+            const x = p.mesh.position.x;
+            // Deflect around airfoil
+            let yOffset = 0;
+            if (x > -2.5 && x < 3.5 && Math.abs(p.yBase) < 1.6) {
+              const bump = Math.exp(-Math.pow((x - 0.1) / 1.8, 2));
+              if (p.yBase >= 0) {
+                yOffset = bump * (0.95 + Math.max(0, aoaRad * 1.5));
+                if (isStalled && x > 0.2) {
+                  yOffset += Math.sin(t * 14 + p.phase + x * 2) * 0.55;
+                  p.mesh.material.color.setHex(0xf97316);
+                } else {
+                  p.mesh.material.color.setHex(0x00f0ff);
+                }
+              } else {
+                yOffset = -bump * 0.45 - Math.max(0, (x + 1) * aoaRad * 0.15);
+                p.mesh.material.color.setHex(0x38bdf8);
+              }
+            } else {
+              p.mesh.material.color.setHex(0x38bdf8);
+            }
+            p.mesh.position.y = p.yBase + yOffset;
+          });
+        }
+
+        // Jet Engine rotation & particles
+        if (this.groups.engine.visible) {
+          const rpmSpeed = 2.0 + (this.engineThrottle / 100) * 18.0;
+          if (this.engineFan) this.engineFan.rotation.x += rpmSpeed * dt;
+          if (this.engineCompressor) this.engineCompressor.rotation.x += rpmSpeed * 1.4 * dt;
+          if (this.engineTurbine) this.engineTurbine.rotation.x -= rpmSpeed * 1.2 * dt;
+
+          const pSpeed = 3.0 + (this.engineThrottle / 100) * 14.0;
+          this.engineParticles.forEach(p => {
+            p.mesh.position.x += pSpeed * dt;
+            if (p.mesh.position.x > 7.5) p.mesh.position.x = -4.5;
+            const px = p.mesh.position.x;
+            if (px < -1.2) p.mesh.material.color.setHex(0x38bdf8);
+            else if (px < 0.2) p.mesh.material.color.setHex(0x00f0ff);
+            else p.mesh.material.color.setHex(0xf97316);
+          });
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    // Boot AEROVERSE on window load
+    window.addEventListener('DOMContentLoaded', () => {
+      window.app = new AeroverseApp();
+    });
+  </script>
+</body>
+</html>
