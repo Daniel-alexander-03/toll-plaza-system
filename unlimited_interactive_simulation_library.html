@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantumLab — Unlimited Interactive Simulation Library (250+ Physics & Math Labs)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0B0F19',
+            panel: '#111827',
+            borderx: '#1E293B',
+            cyanx: '#06B6D4',
+            violetx: '#8B5CF6',
+            emeraldx: '#10B981',
+            amberx: '#F59E0B',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #0B0F19;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0B0F19; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: rgba(17, 24, 39, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Range slider styling */
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #1E293B;
+      outline: none;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #06B6D4;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
+      border: 2px solid #0B0F19;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #06B6D4;
+      cursor: pointer;
+      border: 2px solid #0B0F19;
+    }
+    .sim-card {
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .sim-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(6, 182, 212, 0.55);
+      box-shadow: 0 12px 30px -10px rgba(6, 182, 212, 0.18);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 glass border-b border-borderx">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Left: Mobile Menu + Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="toggleSidebarBtn" class="lg:hidden p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700" aria-label="Toggle Categories">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(90 12 12)"/>
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="text-base sm:text-lg font-extrabold tracking-tight leading-none">
+              Quantum<span class="text-cyan-400">Lab</span>
+            </div>
+            <div class="text-[11px] text-slate-400 font-medium hidden sm:block">Unlimited Interactive Simulation Library</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Instant Search -->
+      <div class="flex-1 max-w-xl hidden md:block">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="searchInput" type="text" placeholder="Search 250+ simulations (e.g., pendulum, Fourier, lens, orbital, matrix, laser)..."
+            class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition" />
+        </div>
+      </div>
+
+      <!-- Right: Live Count + Random + View Mode -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="liveCountBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-xs font-mono text-cyan-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="totalSimCount">0</span> Labs
+        </span>
+        <button id="randomSimBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-500/20 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          <span class="hidden sm:inline">Discover</span>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile Search Bar -->
+    <div class="px-4 pb-3 md:hidden">
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        <input id="searchInputMobile" type="text" placeholder="Search 250+ physics & math labs..."
+          class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SHELL -->
+  <div class="max-w-[1600px] mx-auto flex relative">
+    <!-- SIDEBAR (Collapsible on Mobile) -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-72 shrink-0 bg-[#0D1321] lg:bg-transparent border-r border-borderx overflow-y-auto p-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <!-- Discipline Tabs -->
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 mb-4">
+        <button data-discipline="all" class="disc-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition">All</button>
+        <button data-discipline="physics" class="disc-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Physics</button>
+        <button data-discipline="math" class="disc-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Math</button>
+      </div>
+
+      <!-- Quick Filters -->
+      <div class="flex flex-wrap gap-1.5 mb-4">
+        <button id="favFilterBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 border border-slate-800 text-slate-300 hover:border-amber-500/50 hover:text-amber-300 flex items-center gap-1 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+          Saved (<span id="favCount">0</span>)
+        </button>
+        <select id="difficultyFilter" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 border border-slate-800 text-slate-300 focus:outline-none focus:border-cyan-500">
+          <option value="all">All Levels</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+      </div>
+
+      <!-- Category List Container -->
+      <div class="space-y-4">
+        <div>
+          <button onclick="selectCategory('all')" data-cat-btn="all" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 transition">
+            <span>All Categories</span>
+            <span id="allCatCount" class="font-mono text-[11px] opacity-80">0</span>
+          </button>
+        </div>
+
+        <div id="physicsCatSection">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400/90 px-2 mb-1.5 flex items-center justify-between">
+            <span>Physics (21 Topics)</span>
+            <span id="physTotalCount" class="font-mono text-slate-500">0</span>
+          </div>
+          <div id="physicsCatList" class="space-y-0.5"></div>
+        </div>
+
+        <div id="mathCatSection">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-violet-400/90 px-2 mb-1.5 flex items-center justify-between">
+            <span>Mathematics (18 Topics)</span>
+            <span id="mathTotalCount" class="font-mono text-slate-500">0</span>
+          </div>
+          <div id="mathCatList" class="space-y-0.5"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Backdrop for Mobile Sidebar -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-20 bg-black/60 backdrop-blur-sm hidden lg:hidden"></div>
+
+    <!-- MAIN EXPLORER CONTENT -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+      <!-- Hero Banner -->
+      <section class="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-[#0F172A] via-[#111827] to-[#13112B] p-5 sm:p-7 mb-6">
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 left-1/3 w-72 h-72 rounded-full bg-violet-500/10 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold mb-3">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+              Real-Time Interactive Canvas &amp; 3D Engines
+            </div>
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+              Explore <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-300 to-violet-400">250+ Live Simulations</span>
+            </h1>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">
+              Experiment with interactive Physics &amp; Mathematics concepts across 39 specialized domains. Adjust parameters in real time, toggle vectors &amp; trails, inspect live equations, and visualize phenomena in 2D and 3D.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
+              <div id="heroPhysCount" class="text-lg font-extrabold font-mono text-cyan-400">0</div>
+              <div class="text-[11px] text-slate-400">Physics</div>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
+              <div id="heroMathCount" class="text-lg font-extrabold font-mono text-violet-400">0</div>
+              <div class="text-[11px] text-slate-400">Math</div>
+            </div>
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
+              <div class="text-lg font-extrabold font-mono text-emerald-400">12</div>
+              <div class="text-[11px] text-slate-400">Engines</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Toolbar: Active Filter Info + Sort + Grid/List Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2 text-sm">
+          <h2 id="activeCategoryTitle" class="font-bold text-slate-100">All Simulations</h2>
+          <span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300" id="filteredCount">0</span>
+          <button id="clearFiltersBtn" class="hidden text-xs text-cyan-400 hover:underline ml-1">Reset filters</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-0.5">
+            <button id="viewGridBtn" class="p-1.5 rounded-md bg-slate-800 text-cyan-400" title="Grid View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </button>
+            <button id="viewListBtn" class="p-1.5 rounded-md text-slate-400 hover:text-slate-200" title="List View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIMULATION GRID / LIST -->
+      <div id="simGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-20 rounded-2xl border border-dashed border-slate-800 bg-slate-900/30">
+        <div class="text-slate-400 text-base font-medium">No simulations match your current filters.</div>
+        <button onclick="resetAllFilters()" class="mt-3 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold">Show All Simulations</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- FULL-SCREEN INTERACTIVE SIMULATION LAB MODAL -->
+  <div id="labModal" class="fixed inset-0 z-50 hidden bg-[#070A12]/95 backdrop-blur-md flex flex-col">
+    <!-- Modal Header -->
+    <div class="h-14 sm:h-16 px-4 sm:px-6 border-b border-borderx bg-[#0D1321] flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="closeLabBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Back to Library (Esc)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 id="labTitle" class="text-sm sm:text-base font-bold text-white truncate">Simulation Title</h2>
+            <span id="labCategoryBadge" class="hidden sm:inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Category</span>
+          </div>
+          <div id="labFormula" class="text-[11px] sm:text-xs font-mono text-emerald-400 truncate">y = f(x)</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="labFavBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition" title="Bookmark Simulation">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+        </button>
+        <button id="labPrevBtn" class="hidden sm:inline-flex p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300" title="Previous Simulation">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="labNextBtn" class="hidden sm:inline-flex p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300" title="Next Simulation">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Body: Canvas + Side Control Panel -->
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+      <!-- Canvas Stage -->
+      <div class="flex-1 min-h-[42vh] lg:min-h-0 flex flex-col bg-[#080C15] relative">
+        <div id="canvasContainer" class="flex-1 relative w-full h-full overflow-hidden">
+          <canvas id="simCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <!-- Subtle interactive hint -->
+          <div id="canvasHint" class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-slate-900/75 border border-slate-700/70 text-[11px] font-mono text-slate-300 pointer-events-none">
+            Live Canvas • Interactive
+          </div>
+        </div>
+        <!-- Transport Bar -->
+        <div class="h-14 px-4 border-t border-borderx bg-[#0D1321] flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2">
+            <button id="playPauseBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition">
+              <span id="playPauseIcon">⏸</span>
+              <span id="playPauseText">Pause</span>
+            </button>
+            <button id="resetSimBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+              ↻ Reset
+            </button>
+            <button id="stepSimBtn" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+              ⏭ Step
+            </button>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-[11px] font-mono text-slate-400 hidden sm:inline">Speed</span>
+            <input id="speedSlider" type="range" min="0.1" max="3" step="0.1" value="1" class="lab-slider w-20 sm:w-28" />
+            <span id="speedVal" class="text-xs font-mono text-cyan-300 w-9 text-right">1.0×</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side Controls & Live Readouts -->
+      <aside class="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-borderx bg-[#0D1321] overflow-y-auto p-4 space-y-5 shrink-0 max-h-[48vh] lg:max-h-none">
+        <!-- Description -->
+        <div>
+          <p id="labDesc" class="text-xs text-slate-400 leading-relaxed"></p>
+        </div>
+
+        <!-- Presets -->
+        <div id="presetsSection">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Presets</div>
+          <div id="presetsContainer" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Parameter Sliders -->
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400 mb-2.5">Parameters</div>
+          <div id="slidersContainer" class="space-y-3.5"></div>
+        </div>
+
+        <!-- Display Toggles -->
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Overlays</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="optGrid" type="checkbox" checked class="accent-cyan-500 rounded" /> Show Grid
+            </label>
+            <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="optVectors" type="checkbox" checked class="accent-cyan-500 rounded" /> Show Vectors
+            </label>
+            <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="optTrail" type="checkbox" checked class="accent-cyan-500 rounded" /> Show Trail
+            </label>
+            <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="optLabels" type="checkbox" checked class="accent-cyan-500 rounded" /> Show Labels
+            </label>
+          </div>
+        </div>
+
+        <!-- Live Data Readouts -->
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-2">Live Readouts</div>
+          <div id="readoutsContainer" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+/* ==========================================================================
+   1. SIMULATION CATALOG GENERATOR (252+ DISTINCT PHYSICS & MATH LABS)
+   ========================================================================== */
+const PHYSICS_CATEGORIES = [
+  'Mechanics', 'Motion', 'Gravity', 'Projectile Motion', 'Rotational Motion',
+  'Fluids', 'Thermodynamics', 'Waves', 'Sound', 'Electricity', 'Magnetism',
+  'Electromagnetic Induction', 'AC & DC Circuits', 'Optics', 'Quantum Physics',
+  'Atomic Physics', 'Nuclear Physics', 'Semiconductors', 'Lasers',
+  'Modern Physics', 'Engineering Physics'
+];
+
+const MATH_CATEGORIES = [
+  'Algebra Visualizer', 'Trigonometric Wave Explorer', 'Unit Circle Explorer',
+  '2D & 3D Graph Plotter', 'Derivative Visualizer', 'Integration Visualizer',
+  'Differential Equation Visualizer', 'Matrix Transformation Explorer',
+  'Vector Visualization', 'Complex Number Explorer', 'Probability Simulator',
+  'Statistics Visualizer', 'Fourier Series Visualizer', 'Laplace Transform Explorer',
+  'Eigenvalue Visualizer', '3D Geometry Explorer', 'Conic Section Explorer',
+  'Numerical Methods Visualizer'
+];
+
+// Helper to build parameter specs cleanly
+const P = (key, label, min, max, step, def, unit='') => ({ key, label, min, max, step, default: def, unit });
+
+// Curated blueprint per category (6–7 distinct interactive experiments each => 252+ total!)
+const CATEGORY_BLUEPRINTS = {
+  // ---------------- PHYSICS (21 categories) ----------------
+  'Mechanics': [
+    ['Simple Pendulum Dynamics', 'oscillator', 'pendulum', 'Beginner', 'T = 2π√(L/g)', 'Explore restoring torque, angular velocity, and period scaling with pendulum length.', [P('length','Length (L)',0.5,4,0.1,2,'m'), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('angle0','Initial Angle',5,85,1,45,'°'), P('damping','Damping',0,0.5,0.01,0.02,'')]],
+    ['Mass-Spring Harmonic System', 'oscillator', 'spring', 'Beginner', 'F = -kx', 'Hooke’s law oscillator showing displacement, restoring force, and energy exchange.', [P('k','Spring Const (k)',2,40,1,14,'N/m'), P('mass','Mass (m)',0.5,5,0.1,1.2,'kg'), P('amp','Amplitude',20,140,5,90,'px'), P('damping','Damping',0,0.6,0.01,0.04,'')]],
+    ['Damped & Driven Resonance', 'oscillator', 'spring', 'Intermediate', 'mẍ + cẋ + kx = F₀cos(ωt)', 'Observe how damping suppresses amplitude and alters equilibrium decay.', [P('k','Spring Const (k)',5,50,1,22,'N/m'), P('mass','Mass (m)',0.5,4,0.1,1.0,'kg'), P('amp','Amplitude',30,150,5,110,'px'), P('damping','Damping (c)',0,0.8,0.02,0.18,'')]],
+    ['Coupled Lissajous Oscillators', 'oscillator', 'lissajous', 'Intermediate', 'x = A sin(at+δ), y = B sin(bt)', 'Two perpendicular harmonic motions tracing glowing phase figures.', [P('freqX','Freq X (a)',1,8,1,3,'Hz'), P('freqY','Freq Y (b)',1,8,1,2,'Hz'), P('phase','Phase δ',0,3.14,0.05,1.57,'rad'), P('amp','Amplitude',50,170,5,130,'px')]],
+    ['Inclined Plane Acceleration', 'kinematics', 'incline', 'Beginner', 'a = g(sinθ − μcosθ)', 'Analyze normal force, gravity components, and kinetic friction down a ramp.', [P('angle','Ramp Angle',5,65,1,28,'°'), P('friction','Friction (μ)',0,0.8,0.02,0.15,''), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('v0','Initial Push',-4,8,0.5,0,'m/s')]],
+    ['Elastic Two-Body Collision', 'fluid_thermo', 'gas', 'Intermediate', 'p₁ + p₂ = p₁\' + p₂\'', 'Conservation of momentum and kinetic energy across bouncing particles.', [P('count','Particles',2,25,1,8,''), P('temp','Velocity Scale',1,8,0.2,3.5,''), P('radius','Ball Radius',6,20,1,12,'px')]],
+  ],
+  'Motion': [
+    ['Uniformly Accelerated Motion', 'kinematics', 'linear', 'Beginner', 'x(t) = x₀ + v₀t + ½at²', 'Track position, velocity, and acceleration vectors in real time.', [P('v0','Initial Vel (v₀)',-15,25,0.5,8,'m/s'), P('accel','Acceleration (a)',-8,12,0.2,2.4,'m/s²'), P('x0','Start Pos (x₀)',-100,100,5,-40,'m')]],
+    ['Uniform Circular Motion', 'kinematics', 'circular', 'Beginner', 'a_c = v²/r = ω²r', 'Visualize centripetal acceleration pointing inward perpendicular to velocity.', [P('radius','Radius (r)',40,180,5,115,'px'), P('omega','Angular Vel (ω)',0.3,6,0.1,2.2,'rad/s'), P('phase','Phase Offset',0,6.28,0.1,0,'rad')]],
+    ['Free Fall vs Air Drag', 'projectile', 'vertical', 'Beginner', 'v(t) = v₀ − gt', 'Vertical launch comparing height, velocity, and flight duration.', [P('v0','Launch Speed',5,45,1,28,'m/s'), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('drag','Air Drag',0,0.2,0.01,0.02,'')]],
+    ['Relative Motion Frame', 'kinematics', 'linear', 'Intermediate', 'v_AB = v_A − v_B', 'Compare displacement from a moving reference observer.', [P('v0','Object A Vel',-10,20,0.5,12,'m/s'), P('accel','Relative Accel',-4,8,0.2,1.2,'m/s²'), P('x0','Offset',-80,80,5,-30,'m')]],
+    ['Deceleration & Braking Distance', 'kinematics', 'linear', 'Beginner', 'v² = v₀² + 2ad', 'Measure stopping distance under negative constant acceleration.', [P('v0','Speed (v₀)',5,35,1,22,'m/s'), P('accel','Braking (a)',-12,-1,0.2,-5.0,'m/s²'), P('x0','Start (x₀)',-120,0,5,-100,'m')]],
+    ['Cycloid & Epitrochoid Path', 'oscillator', 'lissajous', 'Advanced', 'r(t) = (R+r)cos t', 'Parametric rolling curves tracing velocity cusps.', [P('freqX','Outer Ratio',1,7,1,4,''), P('freqY','Inner Ratio',1,7,1,3,''), P('phase','Phase',0,3.14,0.05,0.78,'rad'), P('amp','Scale',50,170,5,135,'px')]],
+  ],
+  'Gravity': [
+    ['Keplerian Planetary Orbit', 'gravity', 'orbit', 'Beginner', 'F = GMm / r²', 'Interactive central-body gravity showing elliptical orbits and perihelion speed.', [P('mass','Star Mass (M)',200,1500,25,650,''), P('vel','Launch Speed',1,8,0.1,3.2,''), P('dist','Orbital Dist',60,210,5,135,'px'), P('ecc','Perturb Angle',-45,45,1,0,'°')]],
+    ['Binary Star System', 'gravity', 'binary', 'Intermediate', 'r₁m₁ = r₂m₂', 'Two mutually gravitating stars orbiting their shared barycenter.', [P('mass','Primary Mass',200,1200,25,600,''), P('vel','Mass Ratio',0.3,1.5,0.05,0.85,''), P('dist','Separation',60,190,5,125,'px')]],
+    ['Escape Velocity Simulator', 'gravity', 'orbit', 'Intermediate', 'v_esc = √(2GM/r)', 'Test whether an object stays bound, orbits, or escapes into deep space.', [P('mass','Planet Mass',200,1200,25,500,''), P('vel','Launch Speed',1.5,9,0.1,4.6,''), P('dist','Altitude',60,180,5,110,'px'), P('ecc','Angle Offset',-30,30,1,0,'°')]],
+    ['Gravitational Slingshot Assist', 'gravity', 'orbit', 'Advanced', 'Δv = 2u + v', 'Explore hyperbolic trajectories bending around a massive planet.', [P('mass','Planet Mass',300,1600,25,900,''), P('vel','Flyby Speed',2,9,0.1,5.2,''), P('dist','Impact Param',55,190,5,120,'px'), P('ecc','Entry Angle',-40,40,1,-12,'°')]],
+    ['Inverse-Square Gravity Field', 'em', 'efield', 'Beginner', 'g(r) = −GM/r² r̂', 'Field lines radiating around point masses illustrating attraction.', [P('q1','Mass 1',-10,-1,0.5,-6,''), P('q2','Mass 2',-10,-1,0.5,-4,''), P('sep','Separation',60,260,10,160,'px')]],
+    ['Orbital Energy Conservation', 'gravity', 'orbit', 'Advanced', 'E = K + U = −GMm/2a', 'Monitor kinetic and gravitational potential energy along eccentric paths.', [P('mass','Star Mass',250,1400,25,700,''), P('vel','Initial Vel',1.5,7.5,0.1,2.6,''), P('dist','Aphelion Dist',80,220,5,160,'px'), P('ecc','Angle',-30,30,1,5,'°')]],
+  ],
+  'Projectile Motion': [
+    ['Classic Parabolic Projectile', 'projectile', 'standard', 'Beginner', 'R = v₀²sin(2θ)/g', 'Launch a projectile and inspect range, apex height, and velocity components.', [P('v0','Launch Speed',10,60,1,38,'m/s'), P('angle','Launch Angle',10,85,1,45,'°'), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('drag','Air Drag',0,0.15,0.005,0,'')]],
+    ['Projectile with Air Resistance', 'projectile', 'standard', 'Intermediate', 'F_d = −bv', 'Compare ideal vacuum arcs with drag-damped asymmetric trajectories.', [P('v0','Launch Speed',15,65,1,44,'m/s'), P('angle','Launch Angle',15,80,1,52,'°'), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('drag','Air Drag (b)',0.01,0.2,0.005,0.05,'')]],
+    ['Lunar & Martian Ballistics', 'projectile', 'standard', 'Beginner', 'g_moon = 1.62 m/s²', 'See how drastically reduced gravity extends horizontal range.', [P('v0','Launch Speed',8,40,1,22,'m/s'), P('angle','Angle',15,80,1,45,'°'), P('gravity','Planet g',1.6,25,0.1,1.62,'m/s²'), P('drag','Atmosphere',0,0.08,0.005,0,'')]],
+    ['High-Arc Mortar Trajectory', 'projectile', 'standard', 'Intermediate', 't_flight = 2v₀sinθ/g', 'High-angle launch maximizing time aloft for a given speed.', [P('v0','Launch Speed',15,60,1,40,'m/s'), P('angle','Launch Angle',55,88,1,72,'°'), P('gravity','Gravity (g)',5,15,0.1,9.8,'m/s²'), P('drag','Drag',0,0.1,0.005,0.01,'')]],
+    ['Horizontal Cliff Launch', 'projectile', 'cliff', 'Beginner', 'x = v₀√(2h/g)', 'Launch horizontally from an elevated ledge and measure impact distance.', [P('v0','Horiz Speed',5,45,1,24,'m/s'), P('height','Cliff Height',20,160,5,95,'m'), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('drag','Air Drag',0,0.12,0.005,0,'')]],
+    ['Complementary Angles Range', 'projectile', 'compare', 'Intermediate', 'R(θ) = R(90°−θ)', 'Verify that θ and 90°−θ land at identical horizontal distances in vacuum.', [P('v0','Launch Speed',15,55,1,35,'m/s'), P('angle','Primary Angle',15,44,1,30,'°'), P('gravity','Gravity (g)',5,15,0.1,9.8,'m/s²'), P('drag','Drag',0,0.05,0.005,0,'')]],
+  ],
+  'Rotational Motion': [
+    ['Flywheel Angular Kinematics', 'kinematics', 'circular', 'Beginner', 'τ = Iα', 'Study angular velocity, tangential speed, and centripetal vectors.', [P('radius','Wheel Radius',40,180,5,120,'px'), P('omega','Angular Vel (ω)',0.5,8,0.1,3.0,'rad/s'), P('phase','Start Angle',0,6.28,0.1,0,'rad')]],
+    ['Physical Pendulum Torque', 'oscillator', 'pendulum', 'Intermediate', 'ω = √(mgd/I)', 'Analyze rotational restoring torque about a pivot point.', [P('length','Pivot Dist (d)',0.6,4,0.1,2.4,'m'), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('angle0','Release Angle',10,85,1,55,'°'), P('damping','Pivot Friction',0,0.4,0.01,0.03,'')]],
+    ['Gyroscopic Precession Curves', 'oscillator', 'lissajous', 'Advanced', 'Ω_p = τ / L', 'Harmonic phase coupling representing nutation and precession paths.', [P('freqX','Spin Freq',1,9,1,5,'Hz'), P('freqY','Precess Freq',1,9,1,2,'Hz'), P('phase','Nutation δ',0,3.14,0.05,1.2,'rad'), P('amp','Radius',50,170,5,130,'px')]],
+    ['Rotational 3D Solid Inertia', 'math3d', 'solid', 'Intermediate', 'I = ∫r² dm', 'Inspect a rotating 3D rigid body in interactive perspective.', [P('rx','Spin Speed',0,3,0.1,1.1,''), P('ry','Tilt Angle',0,3.14,0.05,0.5,'rad'), P('sides','Geometry',0,2,1,0,'')]],
+    ['Centripetal vs Tangential Vector', 'kinematics', 'circular', 'Beginner', 'v = rω', 'Observe perpendicularity between velocity and centripetal acceleration.', [P('radius','Radius (r)',50,180,5,140,'px'), P('omega','Omega (ω)',0.5,6,0.1,1.8,'rad/s'), P('phase','Angle',0,6.28,0.1,1.0,'rad')]],
+    ['Rolling Sphere Energy Split', 'kinematics', 'incline', 'Intermediate', 'K = ½mv² + ½Iω²', 'Compare translational and rotational acceleration down an inclined plane.', [P('angle','Slope Angle',10,60,1,30,'°'), P('friction','Static Grip',0,0.6,0.02,0.12,''), P('gravity','Gravity (g)',1.6,20,0.1,9.8,'m/s²'), P('v0','Initial v₀',0,6,0.5,0,'m/s')]],
+  ],
+  'Fluids': [
+    ['Ideal Gas Molecular Pressure', 'fluid_thermo', 'gas', 'Beginner', 'PV = nRT', 'Real-time kinetic theory particle collisions driving container pressure.', [P('count','Molecules',10,90,2,40,''), P('temp','Temperature',1,10,0.2,4.5,''), P('radius','Particle Size',3,10,1,5,'px')]],
+    ['Bernoulli Pipe Flow & Venturi', 'fluid_thermo', 'venturi', 'Intermediate', 'P + ½ρv² = const', 'Fluid streamlines accelerating through a narrow constriction with pressure drop.', [P('flow','Flow Rate',1,8,0.2,4.0,''), P('constriction','Neck Width',0.25,0.9,0.05,0.45,''), P('visc','Viscosity',0,1,0.05,0.2,'')]],
+    ['Archimedes Buoyancy Tank', 'fluid_thermo', 'buoyancy', 'Beginner', 'F_b = ρ_f V g', 'Drop blocks of varying density into fluid to test floating equilibrium.', [P('rhoObj','Object Density',0.2,2.5,0.05,0.65,'g/cm³'), P('rhoFluid','Fluid Density',0.5,2.5,0.05,1.0,'g/cm³'), P('damp','Fluid Drag',0.02,0.3,0.01,0.08,'')]],
+    ['Laminar vs Turbulent Flow', 'fluid_thermo', 'venturi', 'Intermediate', 'Re = ρvL / μ', 'Adjust speed and viscosity to inspect streamline stability.', [P('flow','Velocity (v)',1,10,0.2,6.5,''), P('constriction','Pipe Ratio',0.3,0.95,0.05,0.6,''), P('visc','Viscosity (μ)',0,1,0.05,0.05,'')]],
+    ['Submerged Pressure Gradient', 'fluid_thermo', 'buoyancy', 'Beginner', 'P = P₀ + ρgh', 'Visualize depth equilibrium for a dense or buoyant body.', [P('rhoObj','Body Density',0.3,2.2,0.05,1.2,'g/cm³'), P('rhoFluid','Liquid Density',0.6,2.2,0.05,1.0,'g/cm³'), P('damp','Damping',0.02,0.25,0.01,0.1,'')]],
+    ['Gas Diffusion Mixing', 'fluid_thermo', 'gas', 'Intermediate', 'D ∝ √(T/m)', 'Watch fast-moving molecules disperse uniformly across a chamber.', [P('count','Particles',15,100,5,55,''), P('temp','Thermal Speed',1,10,0.2,6.0,''), P('radius','Radius',3,8,1,4,'px')]],
+  ],
+  'Thermodynamics': [
+    ['Carnot / PV Cycle Indicator', 'fluid_thermo', 'pv', 'Intermediate', 'η = 1 − T_c / T_h', 'Interactive pressure-volume loop illustrating work done per cycle.', [P('th','Hot Temp (T_h)',400,900,10,680,'K'), P('tc','Cold Temp (T_c)',150,390,10,280,'K'), P('vol','Vol Expansion',1.5,5,0.1,3.2,'')]],
+    ['Maxwell-Boltzmann Speed Box', 'fluid_thermo', 'gas', 'Intermediate', 'v_rms = √(3RT/M)', 'Kinetic gas particles bouncing elastically with real-time energy readout.', [P('count','Gas Count',20,100,5,60,''), P('temp','Temp Scale',1,12,0.2,5.0,''), P('radius','Radius',3,8,1,4,'px')]],
+    ['Isothermal Expansion', 'fluid_thermo', 'pv', 'Beginner', 'PV = constant', 'Compare pressure drop as volume expands at constant temperature.', [P('th','Temperature',300,800,10,500,'K'), P('tc','Baseline',150,350,10,250,'K'), P('vol','Expansion',1.5,6,0.1,4.0,'')]],
+    ['Adiabatic Compression', 'fluid_thermo', 'pv', 'Advanced', 'PV^γ = const', 'High-compression cycle demonstrating steep pressure curves.', [P('th','Peak Temp',500,1000,10,820,'K'), P('tc','Sink Temp',180,380,10,260,'K'), P('vol','Ratio',1.5,5,0.1,2.5,'')]],
+    ['Thermal Equilibrium Sandbox', 'fluid_thermo', 'gas', 'Beginner', 'ΔU = Q − W', 'Observe temperature-driven particle speed equilibration.', [P('count','Atoms',15,80,5,45,''), P('temp','Energy',0.5,10,0.2,3.0,''), P('radius','Size',3,9,1,5,'px')]],
+    ['Entropy & Microstate Spread', 'fluid_thermo', 'gas', 'Advanced', 'S = k_B ln Ω', 'Watch ordered motion evolve toward thermodynamic disorder.', [P('count','Particles',20,95,5,65,''), P('temp','Temp',1,10,0.2,5.5,''), P('radius','Size',3,7,1,4,'px')]],
+  ],
+  'Waves': [
+    ['Transverse Traveling Wave', 'wave', 'traveling', 'Beginner', 'y = A sin(kx − ωt)', 'Adjust amplitude, wavelength, and frequency of a propagating wave.', [P('amp','Amplitude',10,120,2,65,'px'), P('freq','Frequency',0.5,6,0.1,2.0,'Hz'), P('waveN','Wave # (k)',1,10,0.5,3.5,'')]],
+    ['Standing Wave Harmonics', 'wave', 'standing', 'Beginner', 'y = 2A sin(kx)cos(ωt)', 'Explore nodes and antinodes across fundamental and higher harmonics.', [P('amp','Amplitude',20,120,2,75,'px'), P('harmonic','Harmonic (n)',1,9,1,3,''), P('freq','Speed',0.5,5,0.1,2.0,'')]],
+    ['Double-Slit Wave Interference', 'wave', 'interference', 'Intermediate', 'Δd = d sinθ = mλ', 'Two coherent circular point sources generating bright/dark interference fringes.', [P('sep','Slit Sep (d)',30,180,5,95,'px'), P('lambda','Wavelength (λ)',12,50,1,24,'px'), P('speed','Wave Speed',0.5,4,0.1,1.8,'')]],
+    ['Wave Superposition & Beats', 'wave', 'beats', 'Intermediate', 'f_beat = |f₁ − f₂|', 'Combine two waves of slightly different frequencies to observe beat envelopes.', [P('f1','Freq 1',1,10,0.2,4.0,'Hz'), P('f2','Freq 2',1,10,0.2,4.6,'Hz'), P('amp','Amplitude',20,90,2,50,'px')]],
+    ['Phase Shift Explorer', 'wave', 'beats', 'Beginner', 'Δφ = φ₁ − φ₂', 'Compare constructive and destructive wave interference.', [P('f1','Wave A Freq',1,8,0.2,3.0,'Hz'), P('f2','Wave B Freq',1,8,0.2,3.0,'Hz'), P('amp','Amplitude',20,90,2,55,'px')]],
+    ['Wave Packet Envelope', 'wave', 'beats', 'Advanced', 'v_g = dω/dk', 'Localized group packet formed by closely spaced frequencies.', [P('f1','Carrier f₁',3,12,0.2,7.2,'Hz'), P('f2','Carrier f₂',3,12,0.2,8.0,'Hz'), P('amp','Amp',20,85,2,52,'px')]],
+  ],
+  'Sound': [
+    ['Acoustic Beat Frequency', 'wave', 'beats', 'Beginner', 'f_beat = |f₁ − f₂|', 'Visualize acoustic interference producing pulsing amplitude modulation.', [P('f1','Tone 1 (f₁)',1,12,0.2,5.0,'Hz'), P('f2','Tone 2 (f₂)',1,12,0.2,5.8,'Hz'), P('amp','Volume Amp',20,90,2,55,'px')]],
+    ['Organ Pipe Resonance', 'wave', 'standing', 'Intermediate', 'f_n = nv / 2L', 'Standing longitudinal pressure wave modes inside a resonant cavity.', [P('amp','Pressure Amp',20,120,2,70,'px'), P('harmonic','Mode (n)',1,8,1,2,''), P('freq','Pitch Speed',0.5,5,0.1,1.8,'')]],
+    ['Doppler Effect Wavefronts', 'wave', 'doppler', 'Intermediate', 'f\' = f(v/(v−v_s))', 'Watch circular acoustic wavefronts compress ahead of a moving source.', [P('vs','Source Speed',0,2.5,0.05,1.2,''), P('freq','Emit Freq',0.5,4,0.1,1.8,''), P('vw','Wave Speed',1.2,4,0.1,2.2,'')]],
+    ['Mach Cone Sonic Boom', 'wave', 'doppler', 'Advanced', 'sinθ = v / v_s', 'Increase source speed past wave speed to form a supersonic shock cone.', [P('vs','Source Speed',1.0,3.2,0.05,2.4,''), P('freq','Pulse Rate',0.5,4,0.1,2.2,''), P('vw','Sound Speed',1.0,3.0,0.1,1.7,'')]],
+    ['Guitar String Overtones', 'wave', 'standing', 'Beginner', 'f₁ = (1/2L)√(T/μ)', 'Plucked string harmonics illustrating fundamental through 8th mode.', [P('amp','Pluck Amp',20,120,2,80,'px'), P('harmonic','Overtone',1,9,1,4,''), P('freq','Tempo',0.5,5,0.1,2.2,'')]],
+    ['Harmonic Sound Synthesis', 'wave', 'fourier', 'Intermediate', 's(t) = Σ a_n sin(nωt)', 'Build complex musical timbres from pure sine overtones.', [P('terms','Harmonics',1,15,1,5,''), P('freq','Fundamental',0.5,4,0.1,1.2,''), P('amp','Gain',30,130,5,85,'px')]],
+  ],
+  'Electricity': [
+    ['Electric Dipole Field Lines', 'em', 'efield', 'Beginner', 'E = kq / r²', 'Explore electric field vectors and lines between positive and negative charges.', [P('q1','Charge q₁',-10,10,1,6,'μC'), P('q2','Charge q₂',-10,10,1,-6,'μC'), P('sep','Separation',60,280,10,170,'px')]],
+    ['Like-Charge Repulsion Field', 'em', 'efield', 'Beginner', 'F = kq₁q₂ / r²', 'Observe the neutral saddle point where electric fields cancel.', [P('q1','Charge q₁',1,10,1,6,'μC'), P('q2','Charge q₂',1,10,1,6,'μC'), P('sep','Separation',60,280,10,170,'px')]],
+    ['Asymmetric Point Charges', 'em', 'efield', 'Intermediate', 'E_net = E₁ + E₂', 'Compare field density when one charge greatly dominates the other.', [P('q1','Charge q₁',-10,10,1,9,'μC'), P('q2','Charge q₂',-10,10,1,-3,'μC'), P('sep','Separation',70,260,10,150,'px')]],
+    ['Parallel Plate Capacitor', 'em', 'circuit', 'Intermediate', 'C = ε₀A / d, Q = CV', 'Monitor RC charging/discharging waveforms in real time.', [P('voltage','Voltage (V)',1,20,0.5,10,'V'), P('res','Resistance (R)',10,200,5,80,'Ω'), P('freq','Toggle Freq',0.5,6,0.1,1.8,'Hz')]],
+    ['Coulomb Inverse-Square Plot', 'math2d', 'plot', 'Beginner', 'E(r) = kq / r²', 'Plot field strength falloff across radial distance.', [P('a','Charge Scale',0.5,5,0.1,2.0,''), P('b','Offset',-2,2,0.1,0,''), P('c','Power',1,4,1,2,'')]],
+    ['Electric Potential Energy Well', 'quantum', 'well', 'Intermediate', 'U(x) = qV(x)', 'Visualize confined charge states inside a potential profile.', [P('n','State n',1,6,1,2,''), P('width','Well Width',80,280,10,180,'px'), P('speed','Phase Speed',0.5,4,0.1,1.5,'')]],
+  ],
+  'Magnetism': [
+    ['Lorentz Force Cyclotron', 'em', 'lorentz', 'Intermediate', 'F = q(v × B)', 'Charged particle spiraling inside a uniform magnetic field.', [P('vel','Speed (v)',1,8,0.2,4.2,''), P('bfield','B-Field (T)',-5,5,0.2,2.2,'T'), P('charge','Charge (q)',-2,2,0.5,1,'e')]],
+    ['Reverse Charge Deflection', 'em', 'lorentz', 'Beginner', 'r = mv / |qB|', 'Flip charge polarity to see clockwise vs counter-clockwise deflection.', [P('vel','Speed (v)',1,8,0.2,4.0,''), P('bfield','B-Field',-5,5,0.2,-2.4,'T'), P('charge','Charge (q)',-2,2,0.5,-1,'e')]],
+    ['Bar Magnet Dipole Field', 'em', 'efield', 'Beginner', 'B ∝ μ₀m / r³', 'North/South magnetic field geometry looping from pole to pole.', [P('q1','North Pole',1,10,1,7,''), P('q2','South Pole',-10,-1,1,-7,''), P('sep','Magnet Length',60,260,10,150,'px')]],
+    ['Velocity Selector Balance', 'em', 'lorentz', 'Intermediate', 'v = E / B', 'Tune magnetic strength to bend high-energy beams.', [P('vel','Beam Speed',2,9,0.2,6.0,''), P('bfield','B-Field',0.5,5,0.2,1.6,'T'), P('charge','Charge',-2,2,0.5,1,'e')]],
+    ['3D Helical Particle Path', 'math3d', 'helix', 'Advanced', 'r(t)=(cos t, sin t, ct)', '3D interactive trajectory of a charge drifting through a B-field.', [P('rx','Pitch',0.1,1.5,0.05,0.45,''), P('ry','Turns',2,8,0.5,4.5,''), P('sides','Radius',0.5,2,0.1,1.2,'')]],
+    ['Magnetic Torque Dipole', 'oscillator', 'pendulum', 'Intermediate', 'τ = μ × B', 'Oscillation of a compass needle aligning with an external field.', [P('length','Needle Len',0.8,3.5,0.1,2.0,''), P('gravity','B-Field Str',1,20,0.5,10,'T'), P('angle0','Initial Angle',10,85,1,60,'°'), P('damping','Damping',0,0.5,0.01,0.08,'')]],
+  ],
+  'Electromagnetic Induction': [
+    ['Faraday Induction Coil', 'em', 'induction', 'Intermediate', 'ε = −N dΦ_B/dt', 'Moving magnet oscillating through a coil inducing alternating current.', [P('turns','Coil Turns (N)',2,12,1,6,''), P('speed','Magnet Speed',0.5,5,0.1,2.2,''), P('strength','B Strength',0.5,3,0.1,1.5,'T')]],
+    ['Lenz’s Law Opposition', 'em', 'induction', 'Intermediate', 'I_ind opposes ΔΦ', 'Observe polarity reversal of induced EMF on approach vs exit.', [P('turns','Turns (N)',3,12,1,8,''), P('speed','Speed',0.5,5,0.1,1.6,''), P('strength','Strength',0.5,3,0.1,2.0,'T')]],
+    ['High-Speed AC Generator', 'em', 'induction', 'Beginner', 'ε(t) = NBAω sin(ωt)', 'Increase frequency and coil turns to amplify peak induced voltage.', [P('turns','Turns (N)',4,12,1,10,''), P('speed','RPM Scale',1,6,0.1,3.5,''), P('strength','Field (B)',0.5,3,0.1,1.8,'T')]],
+    ['Eddy Current Damping', 'oscillator', 'pendulum', 'Advanced', 'F_eddy ∝ −B²v', 'Heavy electromagnetic damping slowing a swinging conductor.', [P('length','Arm Len',1,3.5,0.1,2.0,'m'), P('gravity','g',5,15,0.1,9.8,'m/s²'), P('angle0','Angle',15,80,1,55,'°'), P('damping','Eddy Drag',0.1,0.9,0.02,0.45,'')]],
+    ['Inductive Phase Shift', 'wave', 'beats', 'Intermediate', 'v_L = L di/dt', 'Inspect 90° phase lead between voltage and current waveforms.', [P('f1','Voltage f',1,8,0.2,3.0,'Hz'), P('f2','Current f',1,8,0.2,3.0,'Hz'), P('amp','Peak',20,90,2,55,'V')]],
+    ['Transformer Coupling Wave', 'wave', 'traveling', 'Beginner', 'V_s/V_p = N_s/N_p', 'Visualize stepped-up alternating magnetic flux waveforms.', [P('amp','Amplitude',20,120,2,85,'px'), P('freq','Line Freq',0.5,6,0.1,2.5,'Hz'), P('waveN','Turns Ratio',1,8,0.5,3.0,'')]],
+  ],
+  'AC & DC Circuits': [
+    ['Ohm’s Law & DC Load', 'em', 'circuit', 'Beginner', 'V = IR', 'Adjust voltage and resistance to inspect live current and power.', [P('voltage','Voltage (V)',1,24,0.5,12,'V'), P('res','Resistance (R)',10,200,5,60,'Ω'), P('freq','Signal Freq',0.5,5,0.1,1.5,'Hz')]],
+    ['RLC Series Oscilloscope', 'em', 'circuit', 'Intermediate', 'Z = √(R² + (X_L−X_C)²)', 'Real-time AC sinusoidal voltage and current trace.', [P('voltage','Peak V₀',2,24,0.5,14,'V'), P('res','Resistance (R)',10,200,5,40,'Ω'), P('freq','AC Freq',0.5,8,0.1,3.2,'Hz')]],
+    ['RC Transient Step Response', 'math2d', 'ode', 'Intermediate', 'V_c(t) = V₀(1 − e^{-t/RC})', 'Exponential charging curve inside a slope field.', [P('k','1/RC Rate',0.2,3,0.1,1.2,''), P('scale','Amplitude',0.5,3,0.1,1.5,'')]],
+    ['Resonant Bandpass Filter', 'math2d', 'plot', 'Advanced', 'H(ω) = 1/√(1+Q²(ω−1/ω)²)', 'Frequency response peak as damping resistance shrinks.', [P('a','Q-Factor',0.5,5,0.1,3.0,''), P('b','Center Shift',-2,2,0.1,0,''), P('c','Gain',1,4,0.2,2.0,'')]],
+    ['AC Power Waveform', 'wave', 'beats', 'Intermediate', 'P(t) = V(t)I(t)', 'Visualize instantaneous power oscillation from voltage and current.', [P('f1','Voltage ω',1,8,0.2,3.0,'Hz'), P('f2','Current ω',1,8,0.2,3.0,'Hz'), P('amp','Amplitude',20,85,2,50,'')]],
+    ['Three-Phase AC System', 'wave', 'traveling', 'Advanced', 'v_k = V sin(ωt − 2πk/3)', 'Explore balanced polyphase alternating power delivery.', [P('amp','Phase Peak',20,115,2,70,'px'), P('freq','Grid Freq',0.5,6,0.1,2.0,'Hz'), P('waveN','Cycles',1,8,0.5,3.0,'')]],
+  ],
+  'Optics': [
+    ['Snell’s Law Refraction', 'optics', 'snell', 'Beginner', 'n₁sinθ₁ = n₂sinθ₂', 'Shoot a laser across media boundaries and observe bending & reflection.', [P('angle','Incident Angle',5,85,1,42,'°'), P('n1','Medium n₁',1.0,2.4,0.05,1.0,''), P('n2','Medium n₂',1.0,2.5,0.05,1.52,'')]],
+    ['Total Internal Reflection', 'optics', 'snell', 'Intermediate', 'sinθ_c = n₂/n₁', 'Pass light from dense glass into air beyond the critical angle.', [P('angle','Incident Angle',20,85,1,52,'°'), P('n1','Glass (n₁)',1.3,2.5,0.05,1.75,''), P('n2','Air (n₂)',1.0,1.5,0.05,1.0,'')]],
+    ['Converging Convex Lens', 'optics', 'lens', 'Beginner', '1/f = 1/d_o + 1/d_i', 'Drag object distance and focal length to trace principal rays and image.', [P('focal','Focal Len (f)',40,180,5,95,'px'), P('dist','Object Dist',60,320,5,195,'px'), P('height','Object Height',20,90,2,55,'px')]],
+    ['Diverging Concave Lens', 'optics', 'lens', 'Intermediate', 'f < 0 (virtual image)', 'Inspect upright reduced virtual images formed by diverging optics.', [P('focal','Focal Len (f)',-180,-40,5,-95,'px'), P('dist','Object Dist',60,280,5,170,'px'), P('height','Height',20,90,2,55,'px')]],
+    ['Prism Spectral Dispersion', 'optics', 'prism', 'Beginner', 'n(λ) = A + B/λ²', 'White light refracting through glass into a glowing rainbow spectrum.', [P('angle','Entry Angle',10,70,1,36,'°'), P('disp','Dispersion',0.5,3,0.1,1.6,''), P('baseN','Glass Index',1.3,2.0,0.02,1.52,'')]],
+    ['Optical Wave Interference', 'wave', 'interference', 'Intermediate', 'I = 4I₀cos²(Δφ/2)', 'Young’s double-slit coherent light fringe visualizer.', [P('sep','Slit Sep',30,170,5,85,'px'), P('lambda','Wavelength',12,48,1,22,'px'), P('speed','Speed',0.5,4,0.1,1.8,'')]],
+  ],
+  'Quantum Physics': [
+    ['Particle in a 1D Box', 'quantum', 'well', 'Beginner', 'ψ_n(x) = √(2/L) sin(nπx/L)', 'Visualize quantized energy eigenstates ψ(x) and probability |ψ(x)|².', [P('n','Quantum # (n)',1,8,1,2,''), P('width','Box Width (L)',100,320,10,220,'px'), P('speed','Phase Speed',0.5,4,0.1,1.6,'')]],
+    ['Quantum Superposition State', 'quantum', 'well', 'Intermediate', 'Ψ = c₁ψ₁ + c₂ψ₂', 'Watch probability density slosh dynamically inside a potential well.', [P('n','Level (n)',2,9,1,4,''), P('width','Width',120,320,10,240,'px'), P('speed','Evolution',0.5,5,0.1,2.4,'')]],
+    ['De Broglie Matter Waves', 'wave', 'standing', 'Beginner', 'λ = h / p', 'Standing electron waves fitting integer wavelengths around a boundary.', [P('amp','Wave Amp',20,110,2,70,'px'), P('harmonic','Mode (n)',1,9,1,5,''), P('freq','Phase Freq',0.5,5,0.1,2.0,'')]],
+    ['Gaussian Wave Packet', 'wave', 'beats', 'Intermediate', 'Δx · Δp ≥ ħ/2', 'Localized quantum wave group illustrating uncertainty trade-offs.', [P('f1','k₁ Mode',3,12,0.2,6.0,''), P('f2','k₂ Mode',3,12,0.2,7.2,''), P('amp','Amp',20,85,2,55,'')]],
+    ['Double-Slit Quantum Pattern', 'wave', 'interference', 'Intermediate', 'P(x) = |ψ₁ + ψ₂|²', 'Coherent probability amplitudes interfering at a detector screen.', [P('sep','Slit Sep',30,170,5,90,'px'), P('lambda','de Broglie λ',12,48,1,24,'px'), P('speed','Speed',0.5,4,0.1,1.8,'')]],
+    ['Tunneling Potential Sketch', 'math2d', 'plot', 'Advanced', 'T ≈ e^{−2κL}', 'Exponential wavefunction decay through a finite barrier.', [P('a','Barrier κ',0.5,4,0.1,1.6,''), P('b','Shift',-2,2,0.1,0,''), P('c','Scale',1,4,0.2,2.0,'')]],
+  ],
+  'Atomic Physics': [
+    ['Bohr Hydrogen Atom Model', 'quantum', 'bohr', 'Beginner', 'E_n = −13.6 / n² eV', 'Electron orbiting quantized shells with photon emission/absorption rings.', [P('n','Shell (n)',1,6,1,3,''), P('speed','Orbit Speed',0.5,4,0.1,1.6,''), P('showJump','Jump Pulse',0,1,1,1,'')]],
+    ['Hydrogen Ground State n=1', 'quantum', 'bohr', 'Beginner', 'r₁ = 0.529 Å', 'Smallest Bohr radius demonstrating highest binding energy.', [P('n','Shell (n)',1,6,1,1,''), P('speed','Speed',0.5,4,0.1,2.2,''), P('showJump','Pulse',0,1,1,0,'')]],
+    ['Excited Rydberg Atom', 'quantum', 'bohr', 'Intermediate', 'r_n = n² a₀', 'High principal quantum number n=5 or 6 with wide orbital radius.', [P('n','Shell (n)',3,6,1,5,''), P('speed','Speed',0.5,4,0.1,1.2,''), P('showJump','Pulse',0,1,1,1,'')]],
+    ['Atomic Orbital Wave Mode', 'wave', 'standing', 'Intermediate', '2πr = nλ', 'Circular standing matter-wave interpretation of quantization.', [P('amp','Amplitude',20,110,2,68,'px'), P('harmonic','Orbit n',1,8,1,4,''), P('freq','Speed',0.5,4,0.1,1.8,'')]],
+    ['Energy Level Diagram', 'quantum', 'well', 'Beginner', 'ΔE = hf', 'Inspect discrete energy spacing across quantum numbers.', [P('n','Level n',1,7,1,3,''), P('width','Scale',120,300,10,210,'px'), P('speed','Speed',0.5,4,0.1,1.4,'')]],
+    ['Electron Spin Precession', 'math3d', 'helix', 'Advanced', 'ω_L = γB', '3D Larmor precession curve around a magnetic quantization axis.', [P('rx','Pitch',0.1,1.2,0.05,0.35,''), P('ry','Loops',2,8,0.5,5.0,''), P('sides','Radius',0.5,2,0.1,1.3,'')]],
+  ],
+  'Nuclear Physics': [
+    ['Radioactive Half-Life Decay', 'quantum', 'decay', 'Beginner', 'N(t) = N₀ e^{−λt}', 'Monte Carlo simulation of unstable nuclei decaying probabilistically.', [P('count','Initial Nuclei',40,220,10,120,''), P('halfLife','Half-Life',2,20,0.5,6.0,'s'), P('speed','Time Rate',0.5,3,0.1,1.0,'')]],
+    ['Fast-Decay Isotope Sample', 'quantum', 'decay', 'Beginner', 'T_{1/2} = ln2 / λ', 'Watch rapid exponential drop-off in a short half-life sample.', [P('count','Nuclei',60,240,10,160,''), P('halfLife','Half-Life',1.5,10,0.5,3.0,'s'), P('speed','Rate',0.5,3,0.1,1.2,'')]],
+    ['Slow Carbon-14 Analog', 'quantum', 'decay', 'Intermediate', 'A(t) = λN(t)', 'Long half-life sample showing gradual statistical activity.', [P('count','Nuclei',50,200,10,130,''), P('halfLife','Half-Life',8,30,1,16,'s'), P('speed','Rate',0.5,4,0.1,1.5,'')]],
+    ['Nuclear Fission Chain Demo', 'fluid_thermo', 'gas', 'Intermediate', 'Q = Δmc²', 'High-energy bouncing neutrons representing collision cascades.', [P('count','Neutrons',10,80,2,36,''), P('temp','Energy',2,10,0.2,6.0,''), P('radius','Size',3,8,1,5,'px')]],
+    ['Exponential Decay Curve', 'math2d', 'ode', 'Beginner', 'dN/dt = −λN', 'Slope field and solution curves for first-order nuclear decay.', [P('k','Decay λ',0.2,2.5,0.1,0.8,''), P('scale','Initial N₀',0.5,3,0.1,1.6,'')]],
+    ['Binding Energy Curve', 'math2d', 'plot', 'Advanced', 'B/A vs A', 'Visualize nuclear stability peak near iron-56.', [P('a','Peak Scale',0.5,4,0.1,2.2,''), P('b','Shift',-2,2,0.1,0,''), P('c','Curvature',1,4,0.2,2.0,'')]],
+  ],
+  'Semiconductors': [
+    ['P-N Junction Carrier Flow', 'fluid_thermo', 'gas', 'Intermediate', 'I = I_s(e^{qV/kT} − 1)', 'Visualize thermal charge carriers drifting across a depletion region.', [P('count','Carriers',20,90,5,50,''), P('temp','Thermal Bias',1,10,0.2,4.5,''), P('radius','Size',3,7,1,4,'px')]],
+    ['Diode I-V Characteristic', 'math2d', 'plot', 'Beginner', 'I ∝ e^{V/V_T}', 'Exponential forward conduction curve beyond the knee voltage.', [P('a','Bias Scale',0.5,4,0.1,1.8,''), P('b','Knee Shift',-2,2,0.1,0.6,''), P('c','Sharpness',1,4,0.2,2.5,'')]],
+    ['Band Gap Energy Well', 'quantum', 'well', 'Intermediate', 'E_g = E_c − E_v', 'Quantized allowed energy levels inside a periodic crystal.', [P('n','Band Level',1,6,1,3,''), P('width','Lattice L',100,280,10,190,'px'), P('speed','Speed',0.5,4,0.1,1.5,'')]],
+    ['AC Rectifier Output', 'wave', 'traveling', 'Beginner', 'V_dc ≈ V_p − 0.7V', 'Inspect waveform behavior fed into diode circuits.', [P('amp','Peak V',20,120,2,80,'px'), P('freq','Freq',0.5,6,0.1,2.4,'Hz'), P('waveN','Cycles',1,8,0.5,3.0,'')]],
+    ['MOSFET Transfer Curve', 'math2d', 'plot', 'Advanced', 'I_D = k(V_GS − V_th)²', 'Quadratic drain current saturation curve explorer.', [P('a','k Gain',0.5,4,0.1,1.5,''), P('b','V_th',-2,2,0.1,0.8,''), P('c','Order',1,3,0.5,2.0,'')]],
+    ['RC Switching Transient', 'em', 'circuit', 'Intermediate', 'τ = R_on C', 'Square/AC signal shaping across capacitive semiconductor loads.', [P('voltage','V_dd',2,18,0.5,10,'V'), P('res','R_on',10,180,5,55,'Ω'), P('freq','Clock',0.5,6,0.1,2.5,'Hz')]],
+  ],
+  'Lasers': [
+    ['Laser Cavity Standing Wave', 'wave', 'standing', 'Beginner', 'L = m(λ/2)', 'Resonant optical modes bouncing between high-reflectivity mirrors.', [P('amp','Intensity',20,115,2,80,'px'), P('harmonic','Mode (m)',2,12,1,6,''), P('freq','Osc Speed',0.5,5,0.1,2.4,'')]],
+    ['Stimulated Emission Cavity', 'quantum', 'bohr', 'Intermediate', 'E₂ − E₁ = hν', 'Coherent photon energy shells radiating monochromatic pulses.', [P('n','Upper Level',2,6,1,4,''), P('speed','Rate',0.5,4,0.1,2.0,''), P('showJump','Emit Pulse',0,1,1,1,'')]],
+    ['Laser Refraction Beam', 'optics', 'snell', 'Beginner', 'n₁sinθ₁ = n₂sinθ₂', 'Steer a tight coherent laser beam through optical glass.', [P('angle','Beam Angle',5,85,1,38,'°'), P('n1','n₁',1.0,2.2,0.05,1.0,''), P('n2','n₂',1.0,2.5,0.05,1.6,'')]],
+    ['Laser Double-Slit Fringes', 'wave', 'interference', 'Intermediate', 'y_m = mλL / d', 'Bright interference fringes produced by coherent laser light.', [P('sep','Slit Sep',30,180,5,100,'px'), P('lambda','Laser λ',10,45,1,20,'px'), P('speed','Speed',0.5,4,0.1,2.0,'')]],
+    ['Prism Laser Alignment', 'optics', 'prism', 'Beginner', 'δ_min = 2i − A', 'Trace a sharp beam bending across a triangular prism.', [P('angle','Entry Angle',10,70,1,40,'°'), P('disp','Spread',0.2,2.5,0.1,0.9,''), P('baseN','Prism n',1.3,2.0,0.02,1.5,'')]],
+    ['Gaussian Beam Waist', 'math2d', 'plot', 'Advanced', 'w(z) = w₀√(1+(z/z_R)²)', 'Visualize laser beam focusing near its focal waist.', [P('a','Waist w₀',0.5,3,0.1,1.0,''), P('b','Focus z₀',-2,2,0.1,0,''), P('c','Diverge',1,3,0.2,2.0,'')]],
+  ],
+  'Modern Physics': [
+    ['Relativistic Lorentz Factor', 'math2d', 'plot', 'Intermediate', 'γ = 1/√(1 − v²/c²)', 'Watch time dilation and relativistic mass curve soar as v → c.', [P('a','Scale',0.5,3,0.1,1.0,''), P('b','Shift',-1,1,0.1,0,''), P('c','Order',1,3,0.2,2.0,'')]],
+    ['Spacetime Light Cone', 'math3d', 'surface', 'Advanced', 's² = c²t² − x² − y²', 'Interactive 3D cone surface separating timelike & spacelike regions.', [P('freq','Scale',0.5,3,0.1,1.2,''), P('amp','Height',0.3,2.5,0.1,1.2,''), P('speed','Spin',0,2,0.1,0.6,'')]],
+    ['Photoelectric Threshold', 'quantum', 'bohr', 'Beginner', 'K_max = hf − φ', 'Photon energy levels triggering quantized electron transitions.', [P('n','Photon Shell',1,6,1,4,''), P('speed','Freq',0.5,4,0.1,1.8,''), P('showJump','Emit',0,1,1,1,'')]],
+    ['Doppler Redshift Explorer', 'wave', 'doppler', 'Intermediate', 'z = Δλ / λ₀', 'Source moving away stretches trailing light waves toward red.', [P('vs','Recession v',0.2,2.2,0.05,1.1,''), P('freq','Source f',0.5,4,0.1,1.7,''), P('vw','Light c',1.2,4,0.1,2.4,'')]],
+    ['Twin Paradox Trajectory', 'kinematics', 'linear', 'Intermediate', 'Δτ = Δt/γ', 'High-speed constant acceleration departure & return.', [P('v0','Cruise v',-15,20,0.5,14,''), P('accel','Turnaround a',-8,8,0.2,-3.0,''), P('x0','Origin',-80,80,5,-40,'')]],
+    ['Blackbody Spectral Peak', 'wave', 'fourier', 'Advanced', 'λ_max T = 2.898×10⁻³', 'Harmonic wave packet superposition modeling spectral density.', [P('terms','Modes',1,15,1,7,''), P('freq','Temp Shift',0.5,4,0.1,1.5,''), P('amp','Power',30,130,5,90,'px')]],
+  ],
+  'Engineering Physics': [
+    ['Beam Bridge Resonance', 'oscillator', 'spring', 'Intermediate', 'f_n = (1/2π)√(k/m)', 'Structural mass-spring model illustrating damping requirements.', [P('k','Stiffness (k)',5,50,1,24,'kN/m'), P('mass','Load (m)',0.5,5,0.1,1.8,'t'), P('amp','Deflect',20,140,5,85,'mm'), P('damping','Damper',0.02,0.7,0.02,0.15,'')]],
+    ['Fluid Pipe Constriction', 'fluid_thermo', 'venturi', 'Intermediate', 'A₁v₁ = A₂v₂', 'Continuity & Bernoulli engineering flow through a nozzle.', [P('flow','Flow Q',1,9,0.2,4.8,''), P('constriction','Nozzle',0.25,0.9,0.05,0.4,''), P('visc','Friction',0,1,0.05,0.18,'')]],
+    ['Suspension Shock Absorber', 'oscillator', 'spring', 'Beginner', 'ζ = c / 2√(km)', 'Tune critical damping to eliminate vehicle bounce after a bump.', [P('k','Spring k',5,45,1,20,''), P('mass','Chassis m',0.5,4,0.1,1.2,''), P('amp','Bump H',30,140,5,100,''), P('damping','Shock c',0.05,0.8,0.02,0.38,'')]],
+    ['Heat Engine Cycle Work', 'fluid_thermo', 'pv', 'Intermediate', 'W = ∮ P dV', 'Optimize high/low reservoir temperatures for peak efficiency.', [P('th','T_hot',400,950,10,750,'K'), P('tc','T_cold',150,390,10,290,'K'), P('vol','Stroke',1.5,5,0.1,3.5,'')]],
+    ['Ballistic Crane Launch', 'projectile', 'standard', 'Beginner', 'R = v₀²sin2θ/g', 'Precision projectile delivery accounting for gravity and drag.', [P('v0','Speed',10,60,1,36,'m/s'), P('angle','Elevation',10,85,1,42,'°'), P('gravity','g',5,15,0.1,9.8,'m/s²'), P('drag','Wind Drag',0,0.12,0.005,0.02,'')]],
+    ['Structural 3D Truss Frame', 'math3d', 'solid', 'Intermediate', 'ΣF = 0, ΣM = 0', 'Inspect a 3D wireframe engineering solid under rotation.', [P('rx','Spin',0,2.5,0.1,0.7,''), P('ry','Tilt',0,3.14,0.05,0.4,'rad'), P('sides','Shape',0,2,1,1,'')]],
+  ],
+
+  // ---------------- MATHEMATICS (18 categories) ----------------
+  'Algebra Visualizer': [
+    ['Quadratic Parabola Explorer', 'math2d', 'plot', 'Beginner', 'y = ax² + bx + c', 'Adjust leading coefficient, linear slope, and y-intercept in real time.', [P('a','Coeff (a)',-4,4,0.1,1.0,''), P('b','Coeff (b)',-5,5,0.2,0.0,''), P('c','Offset (c)',-4,4,0.2,-1.0,'')]],
+    ['Cubic Polynomial Roots', 'math2d', 'poly', 'Intermediate', 'y = ax³ + bx² + cx', 'See how turning points and inflection points shift dynamically.', [P('a','Cubic (a)',-2,2,0.1,0.5,''), P('b','Quad (b)',-4,4,0.1,0,''), P('c','Linear (c)',-5,5,0.2,-2.0,'')]],
+    ['Linear Slope-Intercept', 'math2d', 'line', 'Beginner', 'y = mx + b', 'Interactive coordinate grid showing rise-over-run slope triangles.', [P('m','Slope (m)',-5,5,0.1,1.2,''), P('b','Intercept (b)',-5,5,0.2,0.5,'')]],
+    ['Exponential Growth & Decay', 'math2d', 'exp', 'Beginner', 'y = a · e^{bx}', 'Compare compounding growth against asymptotic exponential decay.', [P('a','Scale (a)',0.2,4,0.1,1.0,''), P('b','Rate (b)',-2,2,0.05,0.6,'')]],
+    ['Absolute Value V-Shape', 'math2d', 'abs', 'Beginner', 'y = a|x − h| + k', 'Vertex form transformation shifting sharp corners across axes.', [P('a','Scale (a)',-4,4,0.1,1.5,''), P('h','Shift (h)',-4,4,0.2,0,''), P('k','Shift (k)',-4,4,0.2,-1.5,'')]],
+    ['Reciprocal Hyperbola', 'math2d', 'recip', 'Intermediate', 'y = a / (x − h) + k', 'Visualize vertical and horizontal asymptotes clearly.', [P('a','Stretch (a)',-5,5,0.2,1.5,''), P('h','Asymptote h',-4,4,0.2,0,''), P('k','Offset k',-4,4,0.2,0,'')]],
+    ['Logarithmic Curve Explorer', 'math2d', 'log', 'Intermediate', 'y = a ln(bx + c)', 'Observe slow growth and domain boundary behavior.', [P('a','Scale (a)',0.3,4,0.1,1.5,''), P('b','Rate (b)',0.5,4,0.1,1.0,''), P('c','Shift (c)',0,3,0.1,0.5,'')]],
+  ],
+  'Trigonometric Wave Explorer': [
+    ['Sine & Cosine Wave Lab', 'wave', 'traveling', 'Beginner', 'y = A sin(ωx + φ)', 'Explore amplitude, frequency, and wavelength on a glowing oscilloscope.', [P('amp','Amplitude',15,125,2,75,'px'), P('freq','Speed',0.5,5,0.1,1.8,''), P('waveN','Cycles',1,8,0.5,2.5,'')]],
+    ['Phase Interference Explorer', 'wave', 'beats', 'Beginner', 'sin(ax) + sin(bx)', 'Sum two trig functions to discover beats and harmonic modulation.', [P('f1','Freq a',1,9,0.2,3.0,''), P('f2','Freq b',1,9,0.2,3.8,''), P('amp','Amp',20,90,2,52,'')]],
+    ['Tangent & Secant Asymptotes', 'math2d', 'tan', 'Intermediate', 'y = a tan(bx)', 'Visualize periodic discontinuities and steep trig slopes.', [P('a','Scale',0.3,3,0.1,1.0,''), P('b','Freq (b)',0.5,4,0.1,1.0,'')]],
+    ['Damped Sinusoid Envelope', 'math2d', 'damped', 'Intermediate', 'y = A e^{-kx} cos(ωx)', 'Exponentially decaying oscillation common in physics & engineering.', [P('amp','Amp',0.5,4,0.1,2.5,''), P('k','Decay k',0.05,1.5,0.05,0.35,''), P('w','Freq ω',1,10,0.2,4.0,'')]],
+    ['Harmonic Superposition', 'wave', 'fourier', 'Intermediate', 'Σ a_n sin(nx)', 'Add odd/even trig waves to approach sharp geometric shapes.', [P('terms','Terms',1,15,1,5,''), P('freq','Speed',0.5,4,0.1,1.2,''), P('amp','Scale',30,130,5,85,'px')]],
+    ['Lissajous Trig Curves', 'oscillator', 'lissajous', 'Intermediate', 'x=sin(at+δ), y=sin(bt)', 'Closed harmonic figures generated by perpendicular sine waves.', [P('freqX','a',1,9,1,3,''), P('freqY','b',1,9,1,4,''), P('phase','δ',0,3.14,0.05,1.57,'rad'), P('amp','Scale',50,170,5,135,'px')]],
+    ['Standing Trig Modes', 'wave', 'standing', 'Beginner', '2A sin(kx)cos(ωt)', 'Nodes stay fixed while antinodes oscillate vertically.', [P('amp','Amp',20,120,2,75,'px'), P('harmonic','Mode n',1,9,1,3,''), P('freq','Speed',0.5,5,0.1,2.0,'')]],
+  ],
+  'Unit Circle Explorer': [
+    ['Interactive Unit Circle', 'math2d', 'unitcircle', 'Beginner', 'cos²θ + sin²θ = 1', 'Watch the rotating radius project sin(θ), cos(θ), and tan(θ) live.', [P('speed','Spin Speed',0,3,0.1,1.0,'rad/s'), P('angle','Manual Angle',0,360,1,45,'°'), P('radius','Visual Scale',70,150,5,115,'px')]],
+    ['Phase Lead-Lag Comparison', 'math2d', 'unitcircle', 'Beginner', 'sin(θ+π/2) = cosθ', 'Observe perpendicular projections tracing sine waves continuously.', [P('speed','Speed',0,3,0.1,1.6,'rad/s'), P('angle','Angle',0,360,1,90,'°'), P('radius','Scale',70,150,5,115,'px')]],
+    ['Radian Measure Converter', 'math2d', 'unitcircle', 'Beginner', 's = rθ', 'Pause speed at 0 to inspect exact degree-to-radian ratios.', [P('speed','Spin',0,2,0.1,0,''), P('angle','Angle θ',0,360,5,60,'°'), P('radius','Scale',80,155,5,120,'px')]],
+    ['Negative Angle Symmetry', 'math2d', 'unitcircle', 'Intermediate', 'cos(-θ)=cosθ, sin(-θ)=-sinθ', 'Inspect Quadrant IV symmetry directly on the unit circle.', [P('speed','Speed',0,2,0.1,0,''), P('angle','Angle θ',0,360,5,315,'°'), P('radius','Scale',80,155,5,120,'px')]],
+    ['Special Angles (π/6, π/4, π/3)', 'math2d', 'unitcircle', 'Beginner', 'sin(π/6) = 0.5', 'Explore exact coordinate projections at classic angles.', [P('speed','Speed',0,2,0.1,0,''), P('angle','Angle θ',0,360,15,30,'°'), P('radius','Scale',80,155,5,120,'px')]],
+    ['Circular Phasor Generator', 'math2d', 'unitcircle', 'Intermediate', 'e^{iθ} = cosθ + i sinθ', 'Euler’s rotating phasor driving harmonic motion.', [P('speed','ω',0.2,4,0.1,2.2,'rad/s'), P('angle','Start θ',0,360,5,0,'°'), P('radius','Scale',70,150,5,110,'px')]],
+    ['High-Speed Angle Sweep', 'math2d', 'unitcircle', 'Beginner', 'T = 2π/ω', 'Rapid angular sweep creating glowing sine projection trails.', [P('speed','ω',1,5,0.1,3.2,'rad/s'), P('angle','Offset',0,360,5,0,'°'), P('radius','Scale',70,145,5,110,'px')]],
+  ],
+  '2D & 3D Graph Plotter': [
+    ['3D Ripple Surface z=f(x,y)', 'math3d', 'surface', 'Intermediate', 'z = A sin(ω√(x²+y²))', 'Drag to rotate this glowing 3D parametric wireframe surface.', [P('freq','Freq (ω)',0.5,4,0.1,1.6,''), P('amp','Height (A)',0.2,2.5,0.1,1.2,''), P('speed','Wave Speed',0,3,0.1,1.2,'')]],
+    ['3D Saddle (Hyperbolic Paraboloid)', 'math3d', 'saddle', 'Intermediate', 'z = a(x² − y²)', 'Inspect a classic minimax saddle point in full 3D perspective.', [P('amp','Curvature',0.2,2,0.1,0.8,''), P('rx','Auto Rotate',0,2,0.1,0.6,''), P('ry','Tilt',0,1.5,0.05,0.45,'')]],
+    ['2D Parametric Polynomial', 'math2d', 'poly', 'Beginner', 'y = ax³ + bx² + cx', 'Instant high-DPI plotting with crisp axes and gridlines.', [P('a','a',-2,2,0.1,0.4,''), P('b','b',-4,4,0.1,-0.5,''), P('c','c',-5,5,0.2,-1.5,'')]],
+    ['2D Quadratic Family', 'math2d', 'plot', 'Beginner', 'y = ax² + bx + c', 'Explore vertex shifts and concavity changes.', [P('a','a',-4,4,0.1,1.0,''), P('b','b',-5,5,0.2,1.2,''), P('c','c',-4,4,0.2,-1.0,'')]],
+    ['3D Helix Space Curve', 'math3d', 'helix', 'Intermediate', 'r(t) = (cos t, sin t, ct)', 'Rotate and zoom a glowing 3D spiral curve.', [P('rx','Pitch',0.1,1.5,0.05,0.4,''), P('ry','Loops',2,8,0.5,5,''), P('sides','Radius',0.5,2,0.1,1.2,'')]],
+    ['2D Logarithmic Plotter', 'math2d', 'log', 'Beginner', 'y = a ln(bx + c)', 'Real-time graphing of natural logarithms.', [P('a','a',0.3,4,0.1,1.6,''), P('b','b',0.5,4,0.1,1.2,''), P('c','c',0.1,3,0.1,0.6,'')]],
+    ['2D Rational Asymptotes', 'math2d', 'recip', 'Intermediate', 'y = a/(x−h) + k', 'Plot poles and asymptotes interactively.', [P('a','a',-4,4,0.2,1.2,''), P('h','h',-4,4,0.2,0.5,''), P('k','k',-4,4,0.2,0,'')]],
+  ],
+  'Derivative Visualizer': [
+    ['Tangent Line & Slope f\'(x)', 'math2d', 'derivative', 'Beginner', 'f\'(x) = lim (f(x+h)−f(x))/h', 'Slide point x₀ along a curve and watch the glowing tangent slope update live.', [P('x0','Point x₀',-3.5,3.5,0.05,1.0,''), P('a','Curve Scale',0.2,2.5,0.1,0.8,''), P('b','Wave Mix',0,2,0.1,0.6,'')]],
+    ['Zero-Slope Turning Points', 'math2d', 'derivative', 'Beginner', 'f\'(x) = 0 (Extrema)', 'Move x₀ to local maxima or minima to confirm horizontal tangents.', [P('x0','Point x₀',-3.5,3.5,0.05,0.0,''), P('a','Scale',0.3,2.5,0.1,1.0,''), P('b','Harmonic',0,2,0.1,1.2,'')]],
+    ['Steep Inflection Slope', 'math2d', 'derivative', 'Intermediate', 'f\'\'(x) = 0', 'Inspect points where rate of change reaches its local peak.', [P('x0','Point x₀',-3.5,3.5,0.05,1.5,''), P('a','Scale',0.3,2.5,0.1,0.9,''), P('b','Mix',0,2,0.1,1.0,'')]],
+    ['Cubic Derivative Preview', 'math2d', 'poly', 'Intermediate', 'd/dx(x³) = 3x²', 'Compare polynomial growth visually.', [P('a','a',-2,2,0.1,0.5,''), P('b','b',-3,3,0.1,0,''), P('c','c',-4,4,0.2,-1.5,'')]],
+    ['Exponential Self-Derivative', 'math2d', 'exp', 'Intermediate', 'd/dx(e^x) = e^x', 'Slope equals height everywhere on the natural exponential.', [P('a','Scale',0.5,3,0.1,1.0,''), P('b','Rate',-1.5,1.5,0.05,0.8,'')]],
+    ['Sine-Cosine Phase Shift', 'wave', 'beats', 'Beginner', 'd/dx(sin x) = cos x', 'Compare wave peaks with zero-crossings of its derivative.', [P('f1','f(x)',1,6,0.2,2.5,''), P('f2','f\'(x)',1,6,0.2,2.5,''), P('amp','Amp',20,85,2,55,'')]],
+    ['Damped Decay Rate', 'math2d', 'damped', 'Advanced', 'd/dx(e^{-kx}cosωx)', 'Observe shrinking envelope slopes over time.', [P('amp','Amp',0.5,4,0.1,2.4,''), P('k','k',0.05,1.2,0.05,0.4,''), P('w','ω',1,10,0.2,3.8,'')]],
+  ],
+  'Integration Visualizer': [
+    ['Riemann Sum Area Under Curve', 'math2d', 'integral', 'Beginner', '∫ f(x)dx ≈ Σ f(xᵢ)Δx', 'Increase rectangles N from coarse blocks to smooth exact area.', [P('n','Rectangles (N)',4,80,1,16,''), P('upper','Upper Limit',-1,4,0.1,2.8,''), P('lower','Lower Limit',-4,1,0.1,-2.2,'')]],
+    ['Fine Limit Convergence', 'math2d', 'integral', 'Intermediate', 'lim_{N→∞} Σ f(xᵢ)Δx', 'High-N Riemann partition approaching the true definite integral.', [P('n','Rectangles (N)',20,100,2,64,''), P('upper','Upper b',0,4,0.1,3.2,''), P('lower','Lower a',-4,0,0.1,-2.5,'')]],
+    ['Symmetric Signed Area', 'math2d', 'integral', 'Beginner', '∫_{-a}^{a} f(x)dx', 'Watch positive and negative areas contribute to net integral.', [P('n','Rectangles',6,60,1,24,''), P('upper','b',0.5,4,0.1,2.0,''), P('lower','a',-4,-0.5,0.1,-2.0,'')]],
+    ['Coarse Step Approximation', 'math2d', 'integral', 'Beginner', 'Δx = (b − a) / N', 'Spot overestimation and underestimation gaps at small N.', [P('n','Rectangles',4,20,1,6,''), P('upper','b',0,4,0.1,2.5,''), P('lower','a',-4,0,0.1,-2.0,'')]],
+    ['Half-Interval Area Split', 'math2d', 'integral', 'Intermediate', '∫_a^c = ∫_a^b + ∫_b^c', 'Adjust bounds interactively to sum sub-intervals.', [P('n','N',8,70,2,28,''), P('upper','b',-1,4,0.1,1.6,''), P('lower','a',-4,0,0.1,-0.6,'')]],
+    ['Cumulative Area Function', 'math2d', 'integral', 'Advanced', 'F(x) = ∫_a^x f(t)dt', 'Sweeping upper limit demonstrates the Fundamental Theorem.', [P('n','N',10,80,2,36,''), P('upper','x',-1,4,0.1,3.0,''), P('lower','a',-4,0,0.1,-3.0,'')]],
+    ['Gaussian Bell Area', 'prob_complex', 'normal', 'Intermediate', '∫_{-∞}^{∞} φ(z)dz = 1', 'Shaded probability area under the standard normal curve.', [P('mean','Mean μ',-2,2,0.1,0,''), P('std','Std σ',0.4,2.5,0.05,1.0,'')]],
+  ],
+  'Differential Equation Visualizer': [
+    ['Exponential ODE Slope Field', 'math2d', 'ode', 'Beginner', 'dy/dx = k·y', 'Visualize tangent direction ticks and live integral solution curves.', [P('k','Rate (k)',-2,2.5,0.1,0.8,''), P('scale','Seed y₀',0.2,3,0.1,1.0,'')]],
+    ['Decay ODE Field', 'math2d', 'ode', 'Beginner', 'dy/dx = −k·y', 'Observe trajectories converging asymptotically toward y = 0.', [P('k','Rate (k)',-2.5,0,0.1,-0.9,''), P('scale','Seed y₀',0.3,3,0.1,1.8,'')]],
+    ['Harmonic Oscillator ODE', 'oscillator', 'spring', 'Intermediate', 'ẍ + ω²x = 0', 'Second-order ODE evolving position and velocity smoothly.', [P('k','ω² (k)',2,45,1,16,''), P('mass','m',0.5,4,0.1,1.0,''), P('amp','x₀',20,140,5,95,''), P('damping','c',0,0.6,0.02,0.02,'')]],
+    ['Damped 2nd-Order ODE', 'math2d', 'damped', 'Intermediate', 'y\'\'+2ζωy\'+ω²y=0', 'Underdamped decaying oscillation solution curve.', [P('amp','A',0.5,4,0.1,2.6,''), P('k','Damp ζ',0.05,1.5,0.05,0.4,''), P('w','ω',1,10,0.2,4.5,'')]],
+    ['Phase-Space Lissajous', 'oscillator', 'lissajous', 'Advanced', 'x\' = ωy, y\' = −ωx', 'Coupled ODE trajectories traced in 2D phase space.', [P('freqX','ω_x',1,8,1,3,''), P('freqY','ω_y',1,8,1,2,''), P('phase','δ',0,3.14,0.05,1.57,''), P('amp','Scale',50,170,5,130,'')]],
+    ['Pendulum Nonlinear ODE', 'oscillator', 'pendulum', 'Advanced', 'θ̈ + (g/L)sinθ = 0', 'Large-angle nonlinear pendulum deviating from linear SHM.', [P('length','L',0.6,4,0.1,2.0,'m'), P('gravity','g',1.6,20,0.1,9.8,'m/s²'), P('angle0','θ₀',10,85,1,78,'°'), P('damping','c',0,0.4,0.01,0.02,'')]],
+    ['Growth Equilibrium ODE', 'math2d', 'ode', 'Intermediate', 'y\' = k y', 'Compare diverging trajectories for positive growth constants.', [P('k','k',0.2,2.5,0.1,1.4,''), P('scale','y₀',0.2,2.5,0.1,0.8,'')]],
+  ],
+  'Matrix Transformation Explorer': [
+    ['2×2 Linear Grid Transform', 'math3d', 'matrix', 'Beginner', 'T(v) = [[a,b],[c,d]] v', 'Warp the 2D coordinate grid and inspect basis vectors î, ĵ & determinant.', [P('a','a (xx)',-2.5,2.5,0.1,1.2,''), P('b','b (xy)',-2.5,2.5,0.1,0.4,''), P('c','c (yx)',-2.5,2.5,0.1,0.0,''), P('d','d (yy)',-2.5,2.5,0.1,1.0,'')]],
+    ['Horizontal Shear Matrix', 'math3d', 'matrix', 'Beginner', '[[1, k],[0, 1]]', 'Area-preserving shear keeping determinant det(A) = 1.', [P('a','a',-2,2,0.1,1.0,''), P('b','Shear k',-2.5,2.5,0.1,1.1,''), P('c','c',-2,2,0.1,0.0,''), P('d','d',-2,2,0.1,1.0,'')]],
+    ['Pure Rotation Matrix', 'math3d', 'matrix', 'Beginner', '[[cosθ,−sinθ],[sinθ,cosθ]]', 'Orthogonal matrix rotating space cleanly without distortion.', [P('a','cosθ',-1.5,1.5,0.05,0.7,''), P('b','-sinθ',-1.5,1.5,0.05,-0.7,''), P('c','sinθ',-1.5,1.5,0.05,0.7,''), P('d','cosθ',-1.5,1.5,0.05,0.7,'')]],
+    ['Reflection Across Axes', 'math3d', 'matrix', 'Beginner', 'det(A) = −1', 'Orientation-reversing flip shown by swapped basis vectors.', [P('a','a',-2,2,0.1,-1.0,''), P('b','b',-2,2,0.1,0.0,''), P('c','c',-2,2,0.1,0.0,''), P('d','d',-2,2,0.1,1.0,'')]],
+    ['Singular Collapse (det=0)', 'math3d', 'matrix', 'Intermediate', 'det(A) = ad − bc = 0', 'Linearly dependent columns squashing 2D space onto a single line.', [P('a','a',-2,2,0.1,1.2,''), P('b','b',-2,2,0.1,0.6,''), P('c','c',-2,2,0.1,0.8,''), P('d','d',-2,2,0.1,0.4,'')]],
+    ['Non-Uniform Scaling', 'math3d', 'matrix', 'Beginner', '[[s_x,0],[0,s_y]]', 'Stretch x and y axes independently to scale area by s_x·s_y.', [P('a','s_x',0.2,2.5,0.1,1.8,''), P('b','b',-1,1,0.1,0.0,''), P('c','c',-1,1,0.1,0.0,''), P('d','s_y',0.2,2.5,0.1,0.6,'')]],
+    ['Inverse Skew Explorer', 'math3d', 'matrix', 'Advanced', 'A⁻¹ = (1/det) adj(A)', 'Adjust entries to explore invertible 2D transformations.', [P('a','a',-2.5,2.5,0.1,1.5,''), P('b','b',-2.5,2.5,0.1,-0.5,''), P('c','c',-2.5,2.5,0.1,0.4,''), P('d','d',-2.5,2.5,0.1,1.2,'')]],
+  ],
+  'Vector Visualization': [
+    ['2D Vector Addition & Dot', 'math3d', 'vectors', 'Beginner', 'u + v,  u·v = |u||v|cosθ', 'Live tip-to-tail parallelogram addition with magnitude & dot product readout.', [P('ux','u_x',-5,5,0.2,3.0,''), P('uy','u_y',-5,5,0.2,1.6,''), P('vx','v_x',-5,5,0.2,-1.2,''), P('vy','v_y',-5,5,0.2,2.8,'')]],
+    ['Orthogonal Vectors Check', 'math3d', 'vectors', 'Beginner', 'u · v = 0 ⇔ u ⊥ v', 'Verify perpendicular vectors have zero dot product.', [P('ux','u_x',-5,5,0.2,3.0,''), P('uy','u_y',-5,5,0.2,0.0,''), P('vx','v_x',-5,5,0.2,0.0,''), P('vy','v_y',-5,5,0.2,3.0,'')]],
+    ['Collinear Parallel Vectors', 'math3d', 'vectors', 'Beginner', 'u × v = 0', 'Adjust components to align vectors along the same line.', [P('ux','u_x',-5,5,0.2,2.0,''), P('uy','u_y',-5,5,0.2,1.0,''), P('vx','v_x',-5,5,0.2,4.0,''), P('vy','v_y',-5,5,0.2,2.0,'')]],
+    ['Vector Field Dipole Flow', 'em', 'efield', 'Intermediate', 'F(x,y) = (P, Q)', 'Explore directional arrows across a 2D vector field.', [P('q1','Source',-10,10,1,7,''), P('q2','Sink',-10,10,1,-7,''), P('sep','Spacing',60,260,10,160,'px')]],
+    ['3D Space Curve Tangent', 'math3d', 'helix', 'Intermediate', 'T(t) = r\'(t)/|r\'(t)|', 'Rotate a 3D parametric space vector trajectory.', [P('rx','Pitch',0.1,1.4,0.05,0.45,''), P('ry','Turns',2,8,0.5,4,''), P('sides','Radius',0.5,2,0.1,1.2,'')]],
+    ['Projection onto Unit Vector', 'math3d', 'vectors', 'Intermediate', 'proj_u v = (u·v/|u|²)u', 'Compare relative angle and magnitude alignment.', [P('ux','u_x',-5,5,0.2,3.6,''), P('uy','u_y',-5,5,0.2,0.8,''), P('vx','v_x',-5,5,0.2,1.8,''), P('vy','v_y',-5,5,0.2,3.2,'')]],
+    ['Antiparallel Cancellation', 'math3d', 'vectors', 'Beginner', 'u + (−u) = 0', 'Test vector cancellation when magnitudes match opposite directions.', [P('ux','u_x',-5,5,0.2,2.5,''), P('uy','u_y',-5,5,0.2,2.0,''), P('vx','v_x',-5,5,0.2,-2.5,''), P('vy','v_y',-5,5,0.2,-2.0,'')]],
+  ],
+  'Complex Number Explorer': [
+    ['Complex Plane & Argand Vector', 'prob_complex', 'complex', 'Beginner', 'z = r e^{iθ} = a + bi', 'Multiply, rotate, and raise complex numbers to powers z^n live.', [P('r','Modulus |z|',0.4,1.8,0.05,1.15,''), P('theta','Angle θ',0,360,2,35,'°'), P('power','Power (n)',1,12,1,5,'')]],
+    ['Roots of Unity Polygon', 'prob_complex', 'complex', 'Intermediate', 'z^n = 1', 'Symmetric regular polygons inscribed in the unit circle.', [P('r','Modulus',0.6,1.4,0.05,1.0,''), P('theta','Step θ',15,120,5,60,'°'), P('power','Vertices',3,12,1,6,'')]],
+    ['Complex Spiral Growth', 'prob_complex', 'complex', 'Intermediate', 'z^k (|z| > 1)', 'Outward logarithmic spiral when |z| exceeds unity.', [P('r','|z|',1.02,1.35,0.02,1.12,''), P('theta','Step θ',10,90,2,32,'°'), P('power','Steps',4,14,1,10,'')]],
+    ['Complex Spiral Decay', 'prob_complex', 'complex', 'Beginner', 'z^k (|z| < 1)', 'Inward spiral converging toward the origin.', [P('r','|z|',0.6,0.98,0.02,0.88,''), P('theta','Step θ',10,90,2,38,'°'), P('power','Steps',4,14,1,12,'')]],
+    ['Euler’s Identity Phasor', 'math2d', 'unitcircle', 'Beginner', 'e^{iπ} + 1 = 0', 'Continuous unit-circle sweep illustrating Euler’s formula.', [P('speed','ω',0.2,3,0.1,1.2,''), P('angle','θ',0,360,5,180,'°'), P('radius','Scale',70,150,5,115,'px')]],
+    ['Imaginary Power Cycle', 'prob_complex', 'complex', 'Beginner', 'i¹=i, i²=−1, i³=−i, i⁴=1', '90-degree rotations stepping cleanly around axes.', [P('r','|z|',0.8,1.2,0.05,1.0,''), P('theta','Angle',80,100,1,90,'°'), P('power','Steps',2,8,1,4,'')]],
+    ['Mandelbrot / Julia Orbit Hint', 'prob_complex', 'complex', 'Advanced', 'z_{k+1} = z_k² + c', 'Explore iterated complex phase angles visually.', [P('r','|z|',0.5,1.4,0.05,0.95,''), P('theta','θ',0,360,2,52,'°'), P('power','Iter',4,16,1,11,'')]],
+  ],
+  'Probability Simulator': [
+    ['Monte Carlo Pi Estimator', 'prob_complex', 'montecarlo', 'Beginner', 'π ≈ 4 · (Inside / Total)', 'Randomly drop glowing darts onto a unit square to converge on π.', [P('rate','Darts/Frame',1,40,1,10,''), P('radius','Visual Scale',0.7,1.0,0.05,0.9,'')]],
+    ['High-Speed Pi Convergence', 'prob_complex', 'montecarlo', 'Intermediate', 'Error ∝ 1/√N', 'Accelerate sampling rate to reduce random variance.', [P('rate','Darts/Frame',10,80,2,35,''), P('radius','Scale',0.7,1.0,0.05,0.9,'')]],
+    ['Binomial Histogram Sim', 'prob_complex', 'normal', 'Beginner', 'P(k) = C(n,k)p^k(1−p)^{n−k}', 'Approximation of discrete coin-flip distributions.', [P('mean','Mean μ',-2,2,0.1,0,''), P('std','Spread σ',0.4,2.4,0.05,1.0,'')]],
+    ['Law of Large Numbers', 'prob_complex', 'montecarlo', 'Beginner', 'X̄_n → μ', 'Watch sample ratio stabilize smoothly as trials grow.', [P('rate','Trials/Frame',2,50,1,15,''), P('radius','Scale',0.7,1.0,0.05,0.9,'')]],
+    ['Quantum Decay Probability', 'quantum', 'decay', 'Intermediate', 'P(decay) = 1 − e^{−λt}', 'Independent random decay trials yielding exponential statistics.', [P('count','Samples',60,240,10,150,''), P('halfLife','Half-Life',2,15,0.5,5.0,'s'), P('speed','Speed',0.5,3,0.1,1.0,'')]],
+    ['Standard Normal Bell Curve', 'prob_complex', 'normal', 'Beginner', '68–95–99.7% Rule', 'Adjust μ and σ to visualize confidence spread.', [P('mean','Mean μ',-2,2,0.1,0,''), P('std','Std σ',0.35,2.5,0.05,0.9,'')]],
+    ['Rare Event Tail Explorer', 'prob_complex', 'normal', 'Intermediate', 'z = (x − μ) / σ', 'Inspect narrow vs wide tails for outlier events.', [P('mean','μ',-2,2,0.1,0.5,''), P('std','σ',0.35,2.5,0.05,0.55,'')]],
+  ],
+  'Statistics Visualizer': [
+    ['Normal Distribution Lab', 'prob_complex', 'normal', 'Beginner', 'f(x)=(1/σ√2π)e^{−(x−μ)²/2σ²}', 'Interactive Gaussian density curve with live variance & spread.', [P('mean','Mean (μ)',-2.5,2.5,0.1,0,''), P('std','Std Dev (σ)',0.35,2.5,0.05,1.0,'')]],
+    ['High-Variance Spread', 'prob_complex', 'normal', 'Beginner', 'Var(X) = σ²', 'Broad flat bell curve illustrating high dispersion.', [P('mean','Mean (μ)',-2,2,0.1,0,''), P('std','Std Dev (σ)',0.5,2.8,0.05,1.8,'')]],
+    ['Low-Variance Precision', 'prob_complex', 'normal', 'Beginner', 'Precision = 1/σ²', 'Tall narrow peak concentrated tightly near μ.', [P('mean','Mean (μ)',-2,2,0.1,0,''), P('std','Std Dev (σ)',0.3,1.5,0.05,0.45,'')]],
+    ['Shifted Mean Comparison', 'prob_complex', 'normal', 'Beginner', 'E[X + c] = E[X] + c', 'Translate distribution center without altering shape.', [P('mean','Mean (μ)',-3,3,0.1,1.4,''), P('std','Std Dev (σ)',0.4,2.0,0.05,0.85,'')]],
+    ['Monte Carlo Sampling', 'prob_complex', 'montecarlo', 'Intermediate', 'σ_{x̄} = σ / √N', 'Random 2D uniform sampling converging to theoretical area.', [P('rate','Samples/Frame',2,50,1,16,''), P('radius','Scale',0.7,1.0,0.05,0.9,'')]],
+    ['Linear Regression Trend', 'math2d', 'line', 'Beginner', 'ŷ = mx + b', 'Fit a linear model across coordinate grid space.', [P('m','Slope (m)',-4,4,0.1,0.9,''), P('b','Intercept (b)',-4,4,0.2,0.2,'')]],
+    ['Exponential Growth Fit', 'math2d', 'exp', 'Intermediate', 'y = a e^{bx}', 'Explore exponential trend modeling curves.', [P('a','a',0.3,3,0.1,1.0,''), P('b','b',-1.5,1.5,0.05,0.55,'')]],
+  ],
+  'Fourier Series Visualizer': [
+    ['Square Wave Synthesis', 'wave', 'fourier', 'Beginner', 'f(x) = (4/π)Σ sin((2k−1)x)/(2k−1)', 'Watch odd sine harmonics stack progressively into a crisp square wave.', [P('terms','Harmonics (N)',1,21,1,5,''), P('freq','Speed',0.4,4,0.1,1.2,''), P('amp','Amplitude',30,130,5,85,'px')]],
+    ['Single Fundamental Term', 'wave', 'fourier', 'Beginner', 'N = 1 (pure sine)', 'Start from a single sine term before adding higher harmonics.', [P('terms','Terms (N)',1,15,1,1,''), P('freq','Speed',0.4,4,0.1,1.2,''), P('amp','Amp',30,130,5,85,'px')]],
+    ['High-Order Gibbs Phenomenon', 'wave', 'fourier', 'Advanced', 'N = 19 harmonics', 'Observe sharp edge overshoot characteristic of truncated Fourier sums.', [P('terms','Terms (N)',5,25,1,19,''), P('freq','Speed',0.4,4,0.1,1.2,''), P('amp','Amp',30,130,5,85,'px')]],
+    ['Low-Frequency Harmonic Sum', 'wave', 'fourier', 'Intermediate', 'Σ a_n sin(nx)', 'Smooth transition approximating a square plateau.', [P('terms','Terms (N)',1,15,1,3,''), P('freq','Speed',0.4,4,0.1,0.8,''), P('amp','Amp',30,130,5,85,'px')]],
+    ['Two-Tone Beat Synthesis', 'wave', 'beats', 'Beginner', 'cos(ω₁t) + cos(ω₂t)', 'Visualize beating interference between two close harmonics.', [P('f1','f₁',1,10,0.2,4.0,''), P('f2','f₂',1,10,0.2,4.7,''), P('amp','Amp',20,90,2,52,'')]],
+    ['Harmonic Standing Cavity', 'wave', 'standing', 'Intermediate', 'u(x,t) = Σ b_n sin(nx)cos(nt)', 'Spatial eigenmodes of a vibrating string.', [P('amp','Amp',20,120,2,75,'px'), P('harmonic','Mode n',1,9,1,4,''), P('freq','Speed',0.5,5,0.1,2.0,'')]],
+    ['Complex Phasor Sum', 'prob_complex', 'complex', 'Advanced', 'Σ c_n e^{inωt}', 'Rotating vectors in the complex plane summing harmonically.', [P('r','Radius',0.6,1.2,0.05,1.0,''), P('theta','Step θ',15,90,2,42,'°'), P('power','Terms',3,12,1,7,'')]],
+  ],
+  'Laplace Transform Explorer': [
+    ['Damped Step Response', 'math2d', 'damped', 'Intermediate', 'L{e^{-at}cos(ωt)}', 'Adjust damping σ and frequency ω to reshape time-domain response.', [P('amp','Gain',0.5,4,0.1,2.5,''), P('k','Damp (σ)',0.05,1.8,0.05,0.45,''), P('w','Freq (ω)',1,12,0.2,4.2,'')]],
+    ['Overdamped Stability Decay', 'math2d', 'exp', 'Intermediate', 'L{e^{-at}} = 1/(s+a)', 'Left-half-plane real pole yielding smooth exponential stability.', [P('a','Gain',0.4,3.5,0.1,2.0,''), P('b','Pole (−a)',-2.5,-0.1,0.05,-0.8,'')]],
+    ['Unstable Right-Plane Pole', 'math2d', 'exp', 'Advanced', 's = +a (divergent)', 'Positive real pole causes exponential runaway growth.', [P('a','Gain',0.3,2.5,0.1,0.8,''), P('b','Pole (+a)',0.1,2.0,0.05,0.65,'')]],
+    ['Undamped Imaginary Poles', 'wave', 'traveling', 'Intermediate', 'L{sin(ωt)} = ω/(s²+ω²)', 'Poles on the imaginary axis produce pure eternal oscillation.', [P('amp','Amp',20,120,2,75,'px'), P('freq','Freq',0.5,5,0.1,2.0,''), P('waveN','ω',1,8,0.5,3.0,'')]],
+    ['First-Order ODE Kernel', 'math2d', 'ode', 'Intermediate', 'sY(s) − y₀ = kY(s)', 'Slope field showing exponential modes.', [P('k','Pole k',-2,2,0.1,-0.7,''), P('scale','y₀',0.3,3,0.1,1.5,'')]],
+    ['Impulse Response Resonance', 'oscillator', 'spring', 'Advanced', 'H(s) = 1/(ms²+cs+k)', 'Watch mechanical impulse response decay based on damping c.', [P('k','k',5,45,1,20,''), P('mass','m',0.5,4,0.1,1.0,''), P('amp','Impulse',30,140,5,105,''), P('damping','c',0.02,0.8,0.02,0.18,'')]],
+    ['Frequency Spectrum Ripple', 'math3d', 'surface', 'Advanced', '|H(σ + jω)|', '3D surface visualizing oscillatory magnitude response.', [P('freq','Freq',0.5,3.5,0.1,1.4,''), P('amp','Height',0.3,2.2,0.1,1.1,''), P('speed','Phase',0,2.5,0.1,0.9,'')]],
+  ],
+  'Eigenvalue Visualizer': [
+    ['Eigen-Grid Stretch Explorer', 'math3d', 'matrix', 'Intermediate', 'Av = λv', 'Adjust matrix entries to see stretching, rotation, and determinant area.', [P('a','a',-2.5,2.5,0.1,1.6,''), P('b','b',-2.5,2.5,0.1,0.2,''), P('c','c',-2.5,2.5,0.1,0.0,''), P('d','d',-2.5,2.5,0.1,0.8,'')]],
+    ['Symmetric Real Eigenvalues', 'math3d', 'matrix', 'Intermediate', 'A = A^T', 'Symmetric matrices have perpendicular real eigenvectors.', [P('a','a',-2.5,2.5,0.1,1.4,''), P('b','b',-2,2,0.1,0.5,''), P('c','c = b',-2,2,0.1,0.5,''), P('d','d',-2.5,2.5,0.1,1.0,'')]],
+    ['Zero Eigenvalue Collapse', 'math3d', 'matrix', 'Intermediate', 'λ = 0 ⇔ det(A) = 0', 'Space collapses onto a line along the nonzero eigenvector.', [P('a','a',-2,2,0.1,1.0,''), P('b','b',-2,2,0.1,1.0,''), P('c','c',-2,2,0.1,0.5,''), P('d','d',-2,2,0.1,0.5,'')]],
+    ['Complex Eigen-Rotation', 'math3d', 'matrix', 'Advanced', 'λ = α ± iβ', 'Rotation matrices possess no real eigenvectors in 2D.', [P('a','cosθ',-1.5,1.5,0.05,0.5,''), P('b','-sinθ',-1.5,1.5,0.05,-0.86,''), P('c','sinθ',-1.5,1.5,0.05,0.86,''), P('d','cosθ',-1.5,1.5,0.05,0.5,'')]],
+    ['Diagonal Scaling Eigenvalues', 'math3d', 'matrix', 'Beginner', 'λ₁=a, λ₂=d', 'Diagonal entries directly give scaling eigenvalues along axes.', [P('a','λ₁',-2.5,2.5,0.1,1.8,''), P('b','b',-1,1,0.1,0,''), P('c','c',-1,1,0.1,0,''), P('d','λ₂',-2.5,2.5,0.1,0.7,'')]],
+    ['Shear Defective Matrix', 'math3d', 'matrix', 'Advanced', '[[1,1],[0,1]]', 'Repeated eigenvalue λ=1 with a single invariant line.', [P('a','a',-2,2,0.1,1.0,''), P('b','b',-2.5,2.5,0.1,1.0,''), P('c','c',-2,2,0.1,0.0,''), P('d','d',-2,2,0.1,1.0,'')]],
+    ['Trace & Determinant Balance', 'math3d', 'matrix', 'Intermediate', 'tr(A)=λ₁+λ₂, det(A)=λ₁λ₂', 'Experiment freely with eigenvalues via live matrix parameters.', [P('a','a',-2.5,2.5,0.1,1.3,''), P('b','b',-2.5,2.5,0.1,-0.3,''), P('c','c',-2.5,2.5,0.1,0.6,''), P('d','d',-2.5,2.5,0.1,1.1,'')]],
+  ],
+  '3D Geometry Explorer': [
+    ['Interactive 3D Wireframe Cube', 'math3d', 'solid', 'Beginner', 'V − E + F = 2', 'Drag with mouse/touch to rotate a glowing 3D cube in perspective.', [P('rx','Spin Speed',0,3,0.1,0.9,''), P('ry','Tilt',0,3.14,0.05,0.4,'rad'), P('sides','Solid Type',0,2,1,0,'')]],
+    ['3D Octahedron Dual Solid', 'math3d', 'solid', 'Beginner', 'F = 8, V = 6, E = 12', 'Inspect the Platonic dual of a cube rotating smoothly.', [P('rx','Spin',0,3,0.1,1.0,''), P('ry','Tilt',0,3.14,0.05,0.5,'rad'), P('sides','Solid Type',0,2,1,1,'')]],
+    ['3D Tetrahedron Pyramid', 'math3d', 'solid', 'Beginner', 'F = 4, V = 4, E = 6', 'Simplest 3D convex polyhedron with triangular faces.', [P('rx','Spin',0,3,0.1,0.85,''), P('ry','Tilt',0,3.14,0.05,0.4,'rad'), P('sides','Solid Type',0,2,1,2,'')]],
+    ['3D Helix Parametric Coil', 'math3d', 'helix', 'Intermediate', 'x=r cos t, y=r sin t, z=ct', 'Continuous 3D curve wrapping cleanly around a cylinder.', [P('rx','Pitch',0.1,1.5,0.05,0.4,''), P('ry','Turns',2,8,0.5,5.0,''), P('sides','Radius',0.5,2,0.1,1.2,'')]],
+    ['3D Paraboloid Saddle', 'math3d', 'saddle', 'Intermediate', 'z = x² − y²', 'Doubly ruled hyperbolic paraboloid wireframe surface.', [P('amp','Scale',0.2,2,0.1,0.85,''), P('rx','Spin',0,2,0.1,0.6,''), P('ry','Tilt',0,1.5,0.05,0.5,'')]],
+    ['3D Ripple Manifold', 'math3d', 'surface', 'Advanced', 'z = A sin(ωr)', 'Interactive wave mesh in perspective 3D space.', [P('freq','Freq',0.5,3.5,0.1,1.5,''), P('amp','Amp',0.3,2.2,0.1,1.1,''), P('speed','Phase',0,3,0.1,1.1,'')]],
+    ['3D High-Freq Mesh', 'math3d', 'surface', 'Advanced', 'z = cos(ωr)', 'Explore dense curvature oscillations interactively.', [P('freq','Freq',1,4,0.1,2.4,''), P('amp','Amp',0.2,2.0,0.1,0.8,''), P('speed','Speed',0,3,0.1,0.8,'')]],
+  ],
+  'Conic Section Explorer': [
+    ['Ellipse Orbit Geometry', 'math2d', 'conic', 'Beginner', 'x²/a² + y²/b² = 1', 'Resize semi-major/minor axes and watch eccentricity & foci update.', [P('a','Semi-axis a',0.5,4,0.1,2.6,''), P('b','Semi-axis b',0.5,4,0.1,1.5,''), P('mode','0:Ell 1:Hyp 2:Par',0,2,1,0,'')]],
+    ['Hyperbola Twin Branches', 'math2d', 'conic', 'Intermediate', 'x²/a² − y²/b² = 1', 'Visualize open hyperbolic branches and eccentricity > 1.', [P('a','Axis a',0.5,3.5,0.1,1.5,''), P('b','Axis b',0.5,3.5,0.1,1.2,''), P('mode','Type',0,2,1,1,'')]],
+    ['Conic Parabola Focus', 'math2d', 'conic', 'Beginner', 'y = ax² (e = 1)', 'Adjust focal tightness and inspect directrix geometry.', [P('a','Focus a',0.2,3.5,0.1,0.6,''), P('b','Scale b',0.5,3,0.1,1.0,''), P('mode','Type',0,2,1,2,'')]],
+    ['Circle Special Case (a=b)', 'math2d', 'conic', 'Beginner', 'x² + y² = r² (e = 0)', 'Set semi-major and semi-minor axes equal to create a perfect circle.', [P('a','Radius a',0.5,4,0.1,2.0,''), P('b','Radius b',0.5,4,0.1,2.0,''), P('mode','Type',0,2,1,0,'')]],
+    ['High-Eccentricity Ellipse', 'math2d', 'conic', 'Intermediate', 'e = c / a → 1', 'Elongated comet-like elliptical path with separated foci.', [P('a','Major a',1,4,0.1,3.2,''), P('b','Minor b',0.4,2.5,0.1,0.8,''), P('mode','Type',0,2,1,0,'')]],
+    ['Steep Hyperbola Asymptote', 'math2d', 'conic', 'Intermediate', 'y = ±(b/a)x', 'Wide-angle hyperbolic separation.', [P('a','a',0.5,3,0.1,1.0,''), P('b','b',0.5,3.5,0.1,2.4,''), P('mode','Type',0,2,1,1,'')]],
+    ['Kepler Elliptical Path', 'gravity', 'orbit', 'Intermediate', 'r = p / (1 + e cosθ)', 'Dynamic gravitational orbit tracing an exact conic ellipse.', [P('mass','Star M',250,1400,25,680,''), P('vel','Speed',1.5,7,0.1,2.9,''), P('dist','Dist',70,210,5,140,'px'), P('ecc','Angle',-30,30,1,0,'°')]],
+  ],
+  'Numerical Methods Visualizer': [
+    ['Riemann Quadrature Error', 'math2d', 'integral', 'Beginner', 'I ≈ Σ f(xᵢ)Δx', 'Compare coarse vs fine numerical integration grids.', [P('n','Partitions (N)',4,90,1,12,''), P('upper','Upper b',-1,4,0.1,2.8,''), P('lower','Lower a',-4,1,0.1,-2.2,'')]],
+    ['Euler ODE Slope Stepping', 'math2d', 'ode', 'Intermediate', 'y_{n+1} = y_n + h f(x_n,y_n)', 'Visualize tangent-following solutions across a discrete field.', [P('k','Slope k',-2,2.5,0.1,0.9,''), P('scale','Seed y₀',0.3,3,0.1,1.0,'')]],
+    ['Monte Carlo Area Convergence', 'prob_complex', 'montecarlo', 'Beginner', 'E[π̂] = π, σ ∝ N^{-1/2}', 'Stochastic numerical estimation via random sampling.', [P('rate','Samples/Frame',2,60,1,18,''), P('radius','Scale',0.7,1.0,0.05,0.9,'')]],
+    ['Finite-Difference Tangent', 'math2d', 'derivative', 'Beginner', 'f\'(x) ≈ (f(x+h)−f(x−h))/2h', 'Slide evaluation point x₀ to compute numerical slope.', [P('x0','Point x₀',-3.5,3.5,0.05,1.2,''), P('a','Scale',0.3,2.5,0.1,0.9,''), P('b','Mix',0,2,0.1,0.7,'')]],
+    ['High-Order Harmonic Truncation', 'wave', 'fourier', 'Intermediate', 'f_N(x) = Σ_{k=1}^N', 'Observe numerical truncation error near jump discontinuities.', [P('terms','N Terms',1,23,1,9,''), P('freq','Speed',0.4,4,0.1,1.2,''), P('amp','Amp',30,130,5,85,'px')]],
+    ['Root Finding Poly Curve', 'math2d', 'poly', 'Beginner', 'x_{n+1} = x_n − f/f\'', 'Locate real zero-crossings visually along a cubic curve.', [P('a','a',-2,2,0.1,0.5,''), P('b','b',-4,4,0.1,-0.2,''), P('c','c',-5,5,0.2,-2.2,'')]],
+    ['High-Res Riemann Sum', 'math2d', 'integral', 'Intermediate', 'N = 60 panels', 'Observe numerical convergence to smooth analytical area.', [P('n','Panels',20,100,2,60,''), P('upper','b',0,4,0.1,3.0,''), P('lower','a',-4,0,0.1,-2.5,'')]],
+  ],
+};
+
+// Build full flat catalog array (252 distinct interactive simulations!)
+const SIMULATIONS = [];
+let _idCounter = 1;
+for (const [cat, items] of Object.entries(CATEGORY_BLUEPRINTS)) {
+  const discipline = PHYSICS_CATEGORIES.includes(cat) ? 'physics' : 'math';
+  for (const [title, engine, mode, difficulty, formula, desc, params] of items) {
+    SIMULATIONS.push({
+      id: `sim_${_idCounter++}`,
+      title,
+      discipline,
+      category: cat,
+      engine,
+      mode,
+      difficulty,
+      formula,
+      desc,
+      params
+    });
+  }
+}
+
+/* ==========================================================================
+   2. APP STATE & PERSISTENCE
+   ========================================================================== */
+const state = {
+  discipline: 'all',
+  category: 'all',
+  difficulty: 'all',
+  search: '',
+  favOnly: false,
+  viewMode: 'grid',
+  favorites: new Set(JSON.parse(localStorage.getItem('qlab_favs') || '[]')),
+  // Active Lab state
+  activeSim: null,
+  params: {},
+  playing: true,
+  speed: 1.0,
+  simTime: 0,
+  opts: { grid: true, vectors: true, trail: true, labels: true },
+  // 3D interactive rotation
+  rotX: 0.45,
+  rotY: 0.65,
+  dragging: false,
+  lastMouse: { x: 0, y: 0 },
+  // Engine scratch memory
+  trail: [],
+  particles: [],
+  nuclei: [],
+  mc: { inside: 0, total: 0, pts: [] },
+  orbit: null
+};
+
+function saveFavs() {
+  localStorage.setItem('qlab_favs', JSON.stringify([...state.favorites]));
+  document.getElementById('favCount').textContent = state.favorites.size;
+}
+
+/* ==========================================================================
+   3. EXPLORER RENDERING & FILTERING
+   ========================================================================== */
+function getFilteredSims() {
+  const q = state.search.trim().toLowerCase();
+  return SIMULATIONS.filter(s => {
+    if (state.discipline !== 'all' && s.discipline !== state.discipline) return false;
+    if (state.category !== 'all' && s.category !== state.category) return false;
+    if (state.difficulty !== 'all' && s.difficulty !== state.difficulty) return false;
+    if (state.favOnly && !state.favorites.has(s.id)) return false;
+    if (q) {
+      const hay = `${s.title} ${s.category} ${s.desc} ${s.formula} ${s.difficulty}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function buildSidebarCategories() {
+  const physCount = SIMULATIONS.filter(s => s.discipline === 'physics').length;
+  const mathCount = SIMULATIONS.filter(s => s.discipline === 'math').length;
+  document.getElementById('totalSimCount').textContent = SIMULATIONS.length;
+  document.getElementById('allCatCount').textContent = SIMULATIONS.length;
+  document.getElementById('physTotalCount').textContent = physCount;
+  document.getElementById('mathTotalCount').textContent = mathCount;
+  document.getElementById('heroPhysCount').textContent = physCount;
+  document.getElementById('heroMathCount').textContent = mathCount;
+  document.getElementById('favCount').textContent = state.favorites.size;
+
+  const renderList = (cats, containerId, accent) => {
+    const el = document.getElementById(containerId);
+    el.innerHTML = cats.map(cat => {
+      const count = SIMULATIONS.filter(s => s.category === cat).length;
+      const active = state.category === cat;
+      return `<button onclick="selectCategory('${cat.replace(/'/g, "\\'")}')" data-cat-btn="${cat}"
+        class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition ${
+          active
+            ? `bg-${accent}-500/20 text-${accent}-300 border border-${accent}-500/40 font-semibold`
+            : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70'
+        }">
+        <span class="truncate text-left">${cat}</span>
+        <span class="font-mono text-[10px] opacity-70 ml-2">${count}</span>
+      </button>`;
+    }).join('');
+  };
+  renderList(PHYSICS_CATEGORIES, 'physicsCatList', 'cyan');
+  renderList(MATH_CATEGORIES, 'mathCatList', 'violet');
+
+  document.getElementById('physicsCatSection').style.display = state.discipline === 'math' ? 'none' : 'block';
+  document.getElementById('mathCatSection').style.display = state.discipline === 'physics' ? 'none' : 'block';
+}
+
+function selectCategory(cat) {
+  state.category = cat;
+  buildSidebarCategories();
+  renderSimGrid();
+  closeMobileSidebar();
+}
+
+function resetAllFilters() {
+  state.discipline = 'all';
+  state.category = 'all';
+  state.difficulty = 'all';
+  state.search = '';
+  state.favOnly = false;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchInputMobile').value = '';
+  document.getElementById('difficultyFilter').value = 'all';
+  updateDisciplineButtons();
+  updateFavFilterBtn();
+  buildSidebarCategories();
+  renderSimGrid();
+}
+
+function updateDisciplineButtons() {
+  document.querySelectorAll('.disc-btn').forEach(btn => {
+    const active = btn.dataset.discipline === state.discipline;
+    btn.className = active
+      ? 'disc-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition'
+      : 'disc-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
+  });
+}
+
+function updateFavFilterBtn() {
+  const btn = document.getElementById('favFilterBtn');
+  btn.className = state.favOnly
+    ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 border border-amber-500/50 text-amber-300 flex items-center gap-1 transition'
+    : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 border border-slate-800 text-slate-300 hover:border-amber-500/50 hover:text-amber-300 flex items-center gap-1 transition';
+}
+
+function diffColor(diff) {
+  if (diff === 'Beginner') return 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+  if (diff === 'Intermediate') return 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+  return 'text-rose-300 bg-rose-500/10 border-rose-500/30';
+}
+
+function renderSimGrid() {
+  const list = getFilteredSims();
+  const grid = document.getElementById('simGrid');
+  const empty = document.getElementById('emptyState');
+  document.getElementById('filteredCount').textContent = list.length;
+  document.getElementById('activeCategoryTitle').textContent =
+    state.favOnly ? 'Saved Simulations' :
+    state.category !== 'all' ? state.category :
+    state.discipline === 'physics' ? 'Physics Simulations' :
+    state.discipline === 'math' ? 'Mathematics Simulations' : 'All Simulations';
+
+  const hasFilter = state.discipline !== 'all' || state.category !== 'all' || state.difficulty !== 'all' || state.search !== '' || state.favOnly;
+  document.getElementById('clearFiltersBtn').classList.toggle('hidden', !hasFilter);
+
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  if (state.viewMode === 'list') {
+    grid.className = 'flex flex-col gap-2.5';
+    grid.innerHTML = list.map(s => {
+      const isFav = state.favorites.has(s.id);
+      const isPhys = s.discipline === 'physics';
+      return `<div onclick="openLab('${s.id}')" class="sim-card cursor-pointer rounded-xl bg-panel border border-borderx px-4 py-3 flex items-center justify-between gap-4">
+        <div class="min-w-0 flex items-center gap-3">
+          <div class="w-2.5 h-2.5 rounded-full shrink-0 ${isPhys ? 'bg-cyan-400 shadow-[0_0_8px_#06B6D4]' : 'bg-violet-400 shadow-[0_0_8px_#8B5CF6]'}"></div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-100 truncate">${s.title}</div>
+            <div class="text-xs text-slate-400 truncate">${s.category} • <span class="font-mono text-emerald-400">${s.formula}</span></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-md border text-[10px] font-semibold ${diffColor(s.difficulty)}">${s.difficulty}</span>
+          <button onclick="event.stopPropagation(); toggleFav('${s.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 ${isFav ? 'text-amber-400' : 'text-slate-500'}">★</button>
+          <span class="px-3 py-1 rounded-lg bg-slate-800 text-cyan-300 text-xs font-semibold">Launch →</span>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    grid.className = 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4';
+    grid.innerHTML = list.map(s => {
+      const isFav = state.favorites.has(s.id);
+      const isPhys = s.discipline === 'physics';
+      return `<div onclick="openLab('${s.id}')" class="sim-card cursor-pointer rounded-2xl bg-panel border border-borderx p-4 flex flex-col justify-between h-full">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+              isPhys ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30' : 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
+            }">${s.category}</span>
+            <button onclick="event.stopPropagation(); toggleFav('${s.id}')" class="p-1 rounded-md hover:bg-slate-800 transition ${isFav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}" title="Save">
+              ${isFav ? '★' : '☆'}
+            </button>
+          </div>
+          <h3 class="text-sm sm:text-base font-bold text-white leading-snug mb-1.5">${s.title}</h3>
+          <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-3">${s.desc}</p>
+        </div>
+        <div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 font-mono text-[11px] text-emerald-400 truncate mb-3">${s.formula}</div>
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-md border text-[10px] font-semibold ${diffColor(s.difficulty)}">${s.difficulty}</span>
+            <span class="text-xs font-semibold ${isPhys ? 'text-cyan-400' : 'text-violet-400'}">Open Lab →</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function toggleFav(id) {
+  if (state.favorites.has(id)) state.favorites.delete(id);
+  else state.favorites.add(id);
+  saveFavs();
+  renderSimGrid();
+  if (state.activeSim && state.activeSim.id === id) updateLabFavBtn();
+}
+
+function updateLabFavBtn() {
+  const isFav = state.activeSim && state.favorites.has(state.activeSim.id);
+  const btn = document.getElementById('labFavBtn');
+  btn.classList.toggle('text-amber-400', !!isFav);
+  btn.classList.toggle('border-amber-500/50', !!isFav);
+}
+
+/* ==========================================================================
+   4. INTERACTIVE SIMULATION LAB MODAL & CONTROLS
+   ========================================================================== */
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+let rafId = null;
+let cw = 800, ch = 500;
+
+function resizeCanvas() {
+  const box = document.getElementById('canvasContainer');
+  if (!box) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = Math.max(300, box.clientWidth);
+  ch = Math.max(240, box.clientHeight);
+  canvas.width = Math.floor(cw * dpr);
+  canvas.height = Math.floor(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function openLab(id) {
+  const sim = SIMULATIONS.find(s => s.id === id);
+  if (!sim) return;
+  state.activeSim = sim;
+  state.params = {};
+  sim.params.forEach(p => { state.params[p.key] = p.default; });
+  state.playing = true;
+  document.getElementById('playPauseIcon').textContent = '⏸';
+  document.getElementById('playPauseText').textContent = 'Pause';
+  document.getElementById('labTitle').textContent = sim.title;
+  document.getElementById('labCategoryBadge').textContent = sim.category;
+  document.getElementById('labFormula').textContent = sim.formula;
+  document.getElementById('labDesc').textContent = sim.desc;
+  document.getElementById('canvasHint').textContent =
+    sim.engine === 'math3d' && sim.mode !== 'matrix' && sim.mode !== 'vectors'
+      ? 'Drag to rotate 3D • Live Simulation'
+      : `${sim.category} • Interactive Engine`;
+
+  updateLabFavBtn();
+  buildLabSliders(sim);
+  buildLabPresets(sim);
+  resetSimState();
+
+  document.getElementById('labModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => { resizeCanvas(); startLoop(); }, 20);
+}
+
+function closeLab() {
+  document.getElementById('labModal').classList.add('hidden');
+  document.body.style.overflow = '';
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  state.activeSim = null;
+}
+
+function buildLabSliders(sim) {
+  const box = document.getElementById('slidersContainer');
+  box.innerHTML = sim.params.map(p => `
+    <div>
+      <div class="flex items-center justify-between text-xs mb-1">
+        <span class="text-slate-300 font-medium">${p.label}</span>
+        <span id="pval_${p.key}" class="font-mono text-cyan-300">${p.default}${p.unit ? ' ' + p.unit : ''}</span>
+      </div>
+      <input type="range" class="lab-slider" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.default}"
+        oninput="onParamChange('${p.key}', parseFloat(this.value), '${p.unit}')" />
+    </div>
+  `).join('');
+}
+
+function onParamChange(key, val, unit) {
+  state.params[key] = val;
+  const el = document.getElementById(`pval_${key}`);
+  if (el) el.textContent = `${Number.isInteger(val) ? val : val.toFixed(2)}${unit ? ' ' + unit : ''}`;
+  if (['projectile','gravity','fluid_thermo','quantum'].includes(state.activeSim?.engine) && ['count','mass','dist','vel','angle'].includes(key)) {
+    if (key === 'count') initEngineEntities();
+  }
+}
+
+function buildLabPresets(sim) {
+  const box = document.getElementById('presetsContainer');
+  const applyPreset = (label, mult) => `<button onclick="applySimPreset(${mult})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 hover:text-cyan-300 transition">${label}</button>`;
+  box.innerHTML = applyPreset('Default', 0) + applyPreset('Low Energy', -0.45) + applyPreset('High Intensity', 0.55);
+}
+
+function applySimPreset(offsetRatio) {
+  if (!state.activeSim) return;
+  state.activeSim.params.forEach(p => {
+    const val = offsetRatio === 0 ? p.default :
+      Math.max(p.min, Math.min(p.max, Math.round((p.default + (p.max - p.min) * offsetRatio * 0.45) / p.step) * p.step));
+    state.params[p.key] = val;
+  });
+  buildLabSliders(state.activeSim);
+  resetSimState();
+}
+
+function resetSimState() {
+  state.simTime = 0;
+  state.trail = [];
+  initEngineEntities();
+}
+
+function initEngineEntities() {
+  const sim = state.activeSim;
+  if (!sim) return;
+  // Gas / collision particles
+  const pCount = Math.round(state.params.count || 35);
+  state.particles = Array.from({ length: pCount }, () => ({
+    x: (Math.random() - 0.5) * 320,
+    y: (Math.random() - 0.5) * 200,
+    vx: (Math.random() - 0.5) * 2.2,
+    vy: (Math.random() - 0.5) * 2.2,
+    hue: Math.random() > 0.5 ? '#06B6D4' : '#8B5CF6'
+  }));
+  // Nuclear decay nuclei
+  const nCount = Math.round(state.params.count || 120);
+  state.nuclei = Array.from({ length: nCount }, (_, i) => ({
+    x: (i % Math.ceil(Math.sqrt(nCount * 1.4))),
+    y: Math.floor(i / Math.ceil(Math.sqrt(nCount * 1.4))),
+    alive: true,
+    tDecay: 0
+  }));
+  // Monte Carlo
+  state.mc = { inside: 0, total: 0, pts: [] };
+  // Gravity orbit
+  const dist = state.params.dist || 135;
+  const vel = state.params.vel || 3.2;
+  const ang = ((state.params.ecc || 0) * Math.PI) / 180;
+  state.orbit = {
+    x: dist, y: 0,
+    vx: Math.sin(ang) * vel,
+    vy: -Math.cos(ang) * vel
+  };
+}
+
+function setReadouts(items) {
+  const box = document.getElementById('readoutsContainer');
+  box.innerHTML = items.map(([k, v, col='text-cyan-300']) => `
+    <div class="px-2.5 py-2 rounded-lg bg-slate-900/90 border border-slate-800">
+      <div class="text-[10px] text-slate-400 truncate">${k}</div>
+      <div class="text-xs font-mono font-semibold ${col} truncate">${v}</div>
+    </div>
+  `).join('');
+}
+
+/* ==========================================================================
+   5. CANVAS DRAWING HELPERS
+   ========================================================================== */
+function drawGrid(cx, cy, step = 40) {
+  if (!state.opts.grid) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = cx % step; x < cw; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, ch); }
+  for (let y = cy % step; y < ch; y += step) { ctx.moveTo(0, y); ctx.lineTo(cw, y); }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, cy); ctx.lineTo(cw, cy);
+  ctx.moveTo(cx, 0); ctx.lineTo(cx, ch);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawArrow(x1, y1, x2, y2, color = '#10B981', lw = 2.2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 9 * Math.cos(ang - 0.42), y2 - 9 * Math.sin(ang - 0.42));
+  ctx.lineTo(x2 - 9 * Math.cos(ang + 0.42), y2 - 9 * Math.sin(ang + 0.42));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ==========================================================================
+   6. THE 12 REAL-TIME SIMULATION ENGINES
+   ========================================================================== */
+function renderFrame(dt) {
+  ctx.clearRect(0, 0, cw, ch);
+  // Subtle lab background gradient
+  const bg = ctx.createRadialGradient(cw/2, ch/2, 20, cw/2, ch/2, Math.max(cw, ch)*0.7);
+  bg.addColorStop(0, '#0F172A');
+  bg.addColorStop(1, '#070B14');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, cw, ch);
+
+  const sim = state.activeSim;
+  if (!sim) return;
+
+  switch (sim.engine) {
+    case 'projectile': engineProjectile(sim, dt); break;
+    case 'kinematics': engineKinematics(sim, dt); break;
+    case 'gravity': engineGravity(sim, dt); break;
+    case 'oscillator': engineOscillator(sim, dt); break;
+    case 'wave': engineWave(sim, dt); break;
+    case 'optics': engineOptics(sim, dt); break;
+    case 'em': engineEM(sim, dt); break;
+    case 'quantum': engineQuantum(sim, dt); break;
+    case 'fluid_thermo': engineFluidThermo(sim, dt); break;
+    case 'math2d': engineMath2D(sim, dt); break;
+    case 'math3d': engineMath3D(sim, dt); break;
+    case 'prob_complex': engineProbComplex(sim, dt); break;
+    default: engineMath2D(sim, dt);
+  }
+}
+
+// 1. PROJECTILE ENGINE
+function engineProjectile(sim) {
+  const ox = 70, oy = ch - 70;
+  drawGrid(ox, oy, 45);
+  const v0 = state.params.v0 || 35;
+  const ang = ((sim.mode === 'cliff' ? 0 : sim.mode === 'vertical' ? 90 : (state.params.angle || 45)) * Math.PI) / 180;
+  const g = state.params.gravity || 9.8;
+  const drag = state.params.drag || 0;
+  const h0 = sim.mode === 'cliff' ? (state.params.height || 80) : 0;
+  const scale = Math.min((cw - 140) / 180, (ch - 140) / 110);
+
+  const calcPath = (theta) => {
+    const pts = [];
+    let x = 0, y = h0, vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta);
+    for (let i = 0; i < 600 && y >= 0; i++) {
+      pts.push({ x, y, vx, vy, t: i * 0.03 });
+      vx -= drag * vx * 0.03;
+      vy -= (g + drag * vy) * 0.03;
+      x += vx * 0.03;
+      y += vy * 0.03;
+    }
+    return pts;
+  };
+  const path = calcPath(ang);
+  const idx = Math.min(path.length - 1, Math.floor((state.simTime * 33) % (path.length + 20)));
+  const cur = path[idx] || path[0];
+
+  // Ground line
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(cw, oy); ctx.stroke();
+
+  if (sim.mode === 'compare') {
+    const p2 = calcPath(Math.PI / 2 - ang);
+    ctx.strokeStyle = 'rgba(139, 92, 246, 0.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+    ctx.beginPath();
+    p2.forEach((p, i) => { const sx = ox + p.x * scale, sy = oy - p.y * scale; i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  if (state.opts.trail) {
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    path.slice(0, idx + 1).forEach((p, i) => { const sx = ox + p.x * scale, sy = oy - p.y * scale; i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+    ctx.stroke();
+  }
+
+  const px = ox + cur.x * scale, py = oy - cur.y * scale;
+  if (state.opts.vectors) {
+    drawArrow(px, py, px + cur.vx * 1.4, py, '#10B981');
+    drawArrow(px, py, px, py - cur.vy * 1.4, '#F59E0B');
+  }
+  ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+
+  const maxH = Math.max(...path.map(p => p.y));
+  const range = path[path.length - 1]?.x || 0;
+  setReadouts([
+    ['Time (t)', `${cur.t.toFixed(2)} s`],
+    ['Height (y)', `${cur.y.toFixed(1)} m`, 'text-amber-300'],
+    ['Range (R)', `${range.toFixed(1)} m`, 'text-emerald-300'],
+    ['Max Height', `${maxH.toFixed(1)} m`, 'text-violet-300'],
+  ]);
+}
+
+// 2. KINEMATICS ENGINE
+function engineKinematics(sim) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+
+  if (sim.mode === 'circular') {
+    const r = Math.min(state.params.radius || 120, Math.min(cw, ch) * 0.36);
+    const omega = state.params.omega || 2.2;
+    const th = state.simTime * omega + (state.params.phase || 0);
+    const x = cx + r * Math.cos(th), y = cy + r * Math.sin(th);
+    ctx.strokeStyle = 'rgba(6,182,212,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#475569'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
+    if (state.opts.vectors) {
+      drawArrow(x, y, x - Math.sin(th) * 58, y + Math.cos(th) * 58, '#10B981');
+      drawArrow(x, y, x - Math.cos(th) * 48, y - Math.sin(th) * 48, '#F59E0B');
+    }
+    ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    setReadouts([
+      ['Angle θ', `${((th * 180 / Math.PI) % 360).toFixed(0)}°`],
+      ['Linear v', `${(r * omega / 20).toFixed(2)} m/s`, 'text-emerald-300'],
+      ['Centripetal a_c', `${(r * omega * omega / 20).toFixed(2)} m/s²`, 'text-amber-300'],
+      ['Period T', `${(2 * Math.PI / omega).toFixed(2)} s`, 'text-violet-300'],
+    ]);
+  } else if (sim.mode === 'incline') {
+    const ang = ((state.params.angle || 28) * Math.PI) / 180;
+    const g = state.params.gravity || 9.8, mu = state.params.friction || 0.15;
+    const a = Math.max(0, g * (Math.sin(ang) - mu * Math.cos(ang)));
+    const t = state.simTime % 4.5;
+    const s = Math.min(260, (state.params.v0 || 0) * 10 * t + 0.5 * a * 20 * t * t);
+    const sx = cx - 140, sy = cy - 90;
+    const ex = sx + 300 * Math.cos(ang), ey = sy + 300 * Math.sin(ang);
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.8)';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(sx, ey); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    const bx = sx + s * Math.cos(ang), by = sy + s * Math.sin(ang);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
+    ctx.fillStyle = '#8B5CF6'; ctx.fillRect(-14, -22, 28, 22);
+    ctx.restore();
+    setReadouts([
+      ['Accel (a)', `${a.toFixed(2)} m/s²`, 'text-emerald-300'],
+      ['Slope θ', `${state.params.angle}°`],
+      ['Friction μ', `${mu.toFixed(2)}`, 'text-amber-300'],
+      ['Time (t)', `${t.toFixed(2)} s`, 'text-violet-300'],
+    ]);
+  } else {
+    const v0 = state.params.v0 || 8, a = state.params.accel || 2.4, x0 = state.params.x0 || -40;
+    const t = state.simTime % 6;
+    const x = x0 + v0 * t + 0.5 * a * t * t;
+    const v = v0 + a * t;
+    const px = cx + ((x % 220) * 1.4);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(cw - 40, cy); ctx.stroke();
+    if (state.opts.vectors) drawArrow(px, cy, px + v * 3.5, cy, '#10B981');
+    ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(px, cy, 12, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    setReadouts([
+      ['Time (t)', `${t.toFixed(2)} s`],
+      ['Position x', `${x.toFixed(1)} m`, 'text-cyan-300'],
+      ['Velocity v', `${v.toFixed(1)} m/s`, 'text-emerald-300'],
+      ['Accel a', `${a.toFixed(1)} m/s²`, 'text-amber-300'],
+    ]);
+  }
+}
+
+// 3. GRAVITY & ORBIT ENGINE
+function engineGravity(sim, dt) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 50);
+  const GM = state.params.mass || 650;
+
+  if (sim.mode === 'binary') {
+    const sep = state.params.dist || 125;
+    const ratio = state.params.vel || 0.85;
+    const th = state.simTime * (GM / 450);
+    const x1 = cx + Math.cos(th) * sep * 0.45 * ratio;
+    const y1 = cy + Math.sin(th) * sep * 0.45 * ratio;
+    const x2 = cx - Math.cos(th) * sep * 0.45;
+    const y2 = cy - Math.sin(th) * sep * 0.45;
+    ctx.strokeStyle = 'rgba(148,163,184,0.2)'; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#F59E0B'; ctx.shadowColor = '#F59E0B'; ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.arc(x1, y1, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(x2, y2, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    setReadouts([
+      ['Primary M', `${GM}`, 'text-amber-300'],
+      ['Mass Ratio', `${ratio.toFixed(2)}`],
+      ['Separation', `${sep} px`, 'text-cyan-300'],
+      ['Period', `${(2 * Math.PI / (GM / 450)).toFixed(2)} s`, 'text-violet-300'],
+    ]);
+    return;
+  }
+
+  if (state.playing && state.orbit) {
+    const o = state.orbit;
+    const r2 = o.x * o.x + o.y * o.y + 80;
+    const r = Math.sqrt(r2);
+    const acc = -GM / r2;
+    o.vx += acc * (o.x / r) * dt * 20;
+    o.vy += acc * (o.y / r) * dt * 20;
+    o.x += o.vx * dt * 20;
+    o.y += o.vy * dt * 20;
+    if (Math.hypot(o.x, o.y) > Math.max(cw, ch) * 0.9) initEngineEntities();
+    state.trail.push({ x: o.x, y: o.y });
+    if (state.trail.length > 260) state.trail.shift();
+  }
+  if (state.opts.trail && state.trail.length > 1) {
+    ctx.strokeStyle = 'rgba(6, 182, 212, 0.7)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    state.trail.forEach((p, i) => i ? ctx.lineTo(cx + p.x, cy + p.y) : ctx.moveTo(cx + p.x, cy + p.y));
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#F59E0B'; ctx.shadowColor = '#F59E0B'; ctx.shadowBlur = 28;
+  ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  const o = state.orbit || { x: 100, y: 0, vx: 0, vy: 2 };
+  const px = cx + o.x, py = cy + o.y;
+  if (state.opts.vectors) drawArrow(px, py, px + o.vx * 14, py + o.vy * 14, '#10B981');
+  ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  const rad = Math.hypot(o.x, o.y), spd = Math.hypot(o.vx, o.vy);
+  setReadouts([
+    ['Radius (r)', `${rad.toFixed(1)} px`, 'text-cyan-300'],
+    ['Speed (v)', `${spd.toFixed(2)} u/s`, 'text-emerald-300'],
+    ['Escape v_esc', `${Math.sqrt(2 * GM / Math.max(rad, 1)).toFixed(2)}`, 'text-amber-300'],
+    ['Time (t)', `${state.simTime.toFixed(1)} s`],
+  ]);
+}
+
+// 4. OSCILLATOR ENGINE (Pendulum, Spring, Lissajous)
+function engineOscillator(sim) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+  const t = state.simTime;
+
+  if (sim.mode === 'pendulum') {
+    const L = (state.params.length || 2) * 85;
+    const g = state.params.gravity || 9.8;
+    const a0 = ((state.params.angle0 || 45) * Math.PI) / 180;
+    const damp = state.params.damping || 0.02;
+    const omega = Math.sqrt(g / (state.params.length || 2));
+    const th = a0 * Math.exp(-damp * t) * Math.cos(omega * t);
+    const px = cx, py = 65;
+    const bx = px + L * Math.sin(th), by = py + L * Math.cos(th);
+    if (state.opts.trail) {
+      state.trail.push({ x: bx, y: by });
+      if (state.trail.length > 90) state.trail.shift();
+      ctx.strokeStyle = 'rgba(139,92,246,0.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); state.trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+    }
+    ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    setReadouts([
+      ['Angle θ', `${(th * 180 / Math.PI).toFixed(1)}°`, 'text-cyan-300'],
+      ['Period T', `${(2 * Math.PI / omega).toFixed(2)} s`, 'text-emerald-300'],
+      ['ω', `${omega.toFixed(2)} rad/s`, 'text-amber-300'],
+      ['Time (t)', `${t.toFixed(2)} s`],
+    ]);
+  } else if (sim.mode === 'lissajous') {
+    const a = state.params.freqX || 3, b = state.params.freqY || 2;
+    const d = state.params.phase || 1.57, A = Math.min(state.params.amp || 130, Math.min(cw, ch) * 0.38);
+    ctx.strokeStyle = '#8B5CF6'; ctx.lineWidth = 2.5; ctx.shadowColor = '#8B5CF6'; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const u = (i / 400) * Math.PI * 2;
+      const x = cx + A * Math.sin(a * u + d), y = cy + A * Math.sin(b * u);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    const hx = cx + A * Math.sin(a * t + d), hy = cy + A * Math.sin(b * t);
+    ctx.fillStyle = '#06B6D4'; ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.fill();
+    setReadouts([['Ratio a:b', `${a}:${b}`], ['Phase δ', `${d.toFixed(2)} rad`], ['x', `${(hx - cx).toFixed(0)}`, 'text-cyan-300'], ['y', `${(hy - cy).toFixed(0)}`, 'text-violet-300']]);
+  } else {
+    const k = state.params.k || 14, m = state.params.mass || 1.2, A = state.params.amp || 90, c = state.params.damping || 0.04;
+    const omega = Math.sqrt(k / m);
+    const x = A * Math.exp(-c * t) * Math.cos(omega * t);
+    const anchor = 80, bx = cx + x;
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(anchor, cy);
+    const coils = 14;
+    for (let i = 1; i < coils; i++) {
+      const sx = anchor + ((bx - anchor) * i) / coils;
+      const sy = cy + (i % 2 === 0 ? -18 : 18);
+      ctx.lineTo(sx, sy);
+    }
+    ctx.lineTo(bx, cy); ctx.stroke();
+    ctx.fillStyle = '#8B5CF6'; ctx.shadowColor = '#8B5CF6'; ctx.shadowBlur = 14;
+    ctx.fillRect(bx - 24, cy - 24, 48, 48); ctx.shadowBlur = 0;
+    if (state.opts.vectors) drawArrow(bx, cy - 34, bx - x * 0.6, cy - 34, '#F59E0B');
+    setReadouts([
+      ['Disp (x)', `${x.toFixed(1)} px`, 'text-cyan-300'],
+      ['Force F=-kx', `${(-k * x / 10).toFixed(1)} N`, 'text-amber-300'],
+      ['ω', `${omega.toFixed(2)} rad/s`, 'text-emerald-300'],
+      ['Period T', `${(2 * Math.PI / omega).toFixed(2)} s`, 'text-violet-300'],
+    ]);
+  }
+}
+
+// 5. WAVE, SOUND, INTERFERENCE, DOPPLER & FOURIER ENGINE
+function engineWave(sim) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+  const t = state.simTime;
+
+  if (sim.mode === 'interference') {
+    const d = state.params.sep || 95, lam = state.params.lambda || 24, spd = state.params.speed || 1.8;
+    const s1 = { x: cx - 140, y: cy - d / 2 }, s2 = { x: cx - 140, y: cy + d / 2 };
+    [s1, s2].forEach((s, idx) => {
+      for (let r = (t * spd * 24) % lam; r < Math.max(cw, ch); r += lam) {
+        ctx.strokeStyle = idx === 0 ? `rgba(6,182,212,${Math.max(0.05, 0.55 - r / 650)})` : `rgba(139,92,246,${Math.max(0.05, 0.55 - r / 650)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
+    });
+    setReadouts([['Slit Sep d', `${d} px`], ['Wavelength λ', `${lam} px`, 'text-cyan-300'], ['Speed', `${spd.toFixed(1)}×`, 'text-emerald-300'], ['Time', `${t.toFixed(1)} s`]]);
+  } else if (sim.mode === 'doppler') {
+    const vs = state.params.vs || 1.2, vw = state.params.vw || 2.2, f = state.params.freq || 1.8;
+    const sx = cx + ((t * vs * 25) % (cw * 0.7)) - cw * 0.35;
+    for (let i = 0; i < 12; i++) {
+      const age = ((t * f) % 1) + i;
+      const emitX = sx - age * (vs / f) * 25;
+      const r = age * (vw / f) * 25;
+      ctx.strokeStyle = `rgba(6, 182, 212, ${Math.max(0.06, 0.75 - i * 0.06)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(emitX, cy, Math.max(2, r), 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = '#F59E0B'; ctx.shadowColor = '#F59E0B'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(sx, cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    const mach = vs / vw;
+    setReadouts([['Source v_s', `${vs.toFixed(2)}`], ['Wave v_w', `${vw.toFixed(2)}`], ['Mach v_s/v_w', `${mach.toFixed(2)}`, mach >= 1 ? 'text-rose-400' : 'text-emerald-300'], ['Regime', mach >= 1 ? 'Supersonic' : 'Subsonic', 'text-amber-300']]);
+  } else if (sim.mode === 'fourier') {
+    const N = Math.round(state.params.terms || 5), amp = state.params.amp || 85, f = state.params.freq || 1.2;
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.6; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 8;
+    ctx.beginPath();
+    for (let x = 0; x < cw; x += 2) {
+      const u = (x / cw) * Math.PI * 4 - t * f;
+      let y = 0;
+      for (let k = 0; k < N; k++) {
+        const n = 2 * k + 1;
+        y += (4 / (Math.PI * n)) * Math.sin(n * u);
+      }
+      const py = cy - y * amp;
+      x === 0 ? ctx.moveTo(x, py) : ctx.lineTo(x, py);
+    }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    setReadouts([['Harmonics N', `${N}`], ['Highest Mode', `${2 * N - 1}ω`, 'text-violet-300'], ['Amplitude', `${amp} px`, 'text-cyan-300'], ['Time', `${t.toFixed(1)} s`]]);
+  } else if (sim.mode === 'standing') {
+    const amp = state.params.amp || 75, n = Math.round(state.params.harmonic || 3), f = state.params.freq || 2.0;
+    ctx.strokeStyle = '#10B981'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = 40; x <= cw - 40; x += 3) {
+      const u = (x - 40) / (cw - 80);
+      const y = cy - amp * Math.sin(n * Math.PI * u) * Math.cos(t * f * 2);
+      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    setReadouts([['Harmonic n', `${n}`], ['Nodes', `${n + 1}`, 'text-amber-300'], ['Antinodes', `${n}`, 'text-emerald-300'], ['Amp', `${amp} px`]]);
+  } else if (sim.mode === 'beats') {
+    const f1 = state.params.f1 || 4.0, f2 = state.params.f2 || 4.6, amp = state.params.amp || 52;
+    ctx.strokeStyle = 'rgba(139,92,246,0.9)'; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let x = 0; x < cw; x += 2) {
+      const u = (x / cw) * Math.PI * 2;
+      const y = cy - amp * (Math.sin(f1 * u - t * 2) + Math.sin(f2 * u - t * 2)) * 0.8;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    setReadouts([['Freq f₁', `${f1.toFixed(1)} Hz`], ['Freq f₂', `${f2.toFixed(1)} Hz`], ['Beat |f₁-f₂|', `${Math.abs(f1 - f2).toFixed(2)} Hz`, 'text-amber-300'], ['Amp', `${amp}`]]);
+  } else {
+    const amp = state.params.amp || 65, f = state.params.freq || 2.0, k = state.params.waveN || 3.5;
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 3; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    for (let x = 0; x < cw; x += 2) {
+      const u = (x / cw) * Math.PI * 2 * k - t * f * 2;
+      const y = cy - amp * Math.sin(u);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    setReadouts([['Amplitude', `${amp} px`], ['Frequency', `${f.toFixed(1)} Hz`, 'text-emerald-300'], ['Wave # (k)', `${k.toFixed(1)}`, 'text-cyan-300'], ['Time', `${t.toFixed(1)} s`]]);
+  }
+}
+
+// 6. OPTICS ENGINE
+function engineOptics(sim) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+
+  if (sim.mode === 'snell') {
+    const th1 = ((state.params.angle || 42) * Math.PI) / 180;
+    const n1 = state.params.n1 || 1.0, n2 = state.params.n2 || 1.52;
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.12)';
+    ctx.fillRect(0, cy, cw, ch - cy);
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(cw, cy); ctx.stroke();
+    const len = 240;
+    drawArrow(cx - len * Math.sin(th1), cy - len * Math.cos(th1), cx, cy, '#F59E0B', 3);
+    const sin2 = (n1 / n2) * Math.sin(th1);
+    if (Math.abs(sin2) > 1) {
+      drawArrow(cx, cy, cx + len * Math.sin(th1), cy - len * Math.cos(th1), '#F43F5E', 3);
+      setReadouts([['Incident θ₁', `${state.params.angle}°`], ['Status', 'Total Internal Refl', 'text-rose-400'], ['n₁ / n₂', `${n1.toFixed(2)} / ${n2.toFixed(2)}`], ['Critical θ_c', `${(Math.asin(Math.min(1, n2 / n1)) * 180 / Math.PI).toFixed(1)}°`]]);
+    } else {
+      const th2 = Math.asin(sin2);
+      drawArrow(cx, cy, cx + len * Math.sin(th2), cy + len * Math.cos(th2), '#10B981', 3);
+      setReadouts([['Incident θ₁', `${state.params.angle}°`, 'text-amber-300'], ['Refracted θ₂', `${(th2 * 180 / Math.PI).toFixed(1)}°`, 'text-emerald-300'], ['n₁', `${n1.toFixed(2)}`], ['n₂', `${n2.toFixed(2)}`]]);
+    }
+  } else if (sim.mode === 'prism') {
+    const colors = ['#F43F5E', '#F97316', '#EAB308', '#10B981', '#06B6D4', '#8B5CF6'];
+    ctx.fillStyle = 'rgba(148,163,184,0.12)'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy - 110); ctx.lineTo(cx - 115, cy + 95); ctx.lineTo(cx + 115, cy + 95); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const ang = ((state.params.angle || 36) - 30) * 0.015;
+    drawArrow(cx - 260, cy + 10 + ang * 90, cx - 58, cy, '#FFFFFF', 3);
+    colors.forEach((col, i) => {
+      const spread = (i - 2.5) * 0.055 * (state.params.disp || 1.6);
+      drawArrow(cx + 58, cy, cx + 290, cy + Math.sin(0.2 + spread) * 230, col, 2.5);
+    });
+    setReadouts([['Entry Angle', `${state.params.angle}°`], ['Dispersion', `${(state.params.disp || 1.6).toFixed(1)}`], ['Prism n', `${(state.params.baseN || 1.52).toFixed(2)}`], ['Spectrum', '6 Bands', 'text-violet-300']]);
+  } else {
+    const f = state.params.focal || 95, dObj = state.params.dist || 195, hObj = state.params.height || 55;
+    const dImg = 1 / (1 / f - 1 / dObj);
+    const mag = -dImg / dObj;
+    const hImg = hObj * mag;
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, cy - 140); ctx.lineTo(cx, cy + 140); ctx.stroke();
+    // Foci dots
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath(); ctx.arc(cx - Math.abs(f), cy, 4, 0, Math.PI * 2); ctx.arc(cx + Math.abs(f), cy, 4, 0, Math.PI * 2); ctx.fill();
+    drawArrow(cx - dObj, cy, cx - dObj, cy - hObj, '#10B981', 3);
+    drawArrow(cx + dImg, cy, cx + dImg, cy - hImg, '#8B5CF6', 3);
+    ctx.strokeStyle = 'rgba(245,158,11,0.7)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx - dObj, cy - hObj); ctx.lineTo(cx, cy - hObj); ctx.lineTo(cx + dImg, cy - hImg); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - dObj, cy - hObj); ctx.lineTo(cx + dImg, cy - hImg); ctx.stroke();
+    setReadouts([['Focal (f)', `${f} px`], ['Image d_i', `${isFinite(dImg) ? dImg.toFixed(1) : '∞'} px`, 'text-violet-300'], ['Magnify M', `${isFinite(mag) ? mag.toFixed(2) : '∞'}×`, 'text-emerald-300'], ['Type', dImg > 0 ? 'Real' : 'Virtual', 'text-amber-300']]);
+  }
+}
+
+// 7. ELECTROMAGNETISM & CIRCUIT ENGINE
+function engineEM(sim) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+  const t = state.simTime;
+
+  if (sim.mode === 'lorentz') {
+    const v = state.params.vel || 4.2, B = state.params.bfield || 2.2, q = state.params.charge || 1;
+    const r = Math.min(165, Math.abs(v * 42 / (Math.abs(B * q) + 0.15)));
+    const dir = Math.sign(B * q) || 1;
+    const th = dir * t * (Math.abs(B * q) + 0.5);
+    const x = cx + r * Math.cos(th), y = cy + r * Math.sin(th);
+    ctx.strokeStyle = 'rgba(6,182,212,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    if (state.opts.vectors) drawArrow(x, y, x - dir * Math.sin(th) * 48, y + dir * Math.cos(th) * 48, '#10B981');
+    ctx.fillStyle = q >= 0 ? '#F43F5E' : '#06B6D4';
+    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    setReadouts([['B-Field', `${B.toFixed(1)} T`], ['Charge q', `${q} e`], ['Cyclotron r', `${r.toFixed(1)} px`, 'text-cyan-300'], ['Force F', `${Math.abs(q * v * B).toFixed(1)}`, 'text-amber-300']]);
+  } else if (sim.mode === 'induction') {
+    const N = state.params.turns || 6, spd = state.params.speed || 2.2, B = state.params.strength || 1.5;
+    const mx = cx + Math.sin(t * spd) * 140;
+    const emf = -N * B * spd * Math.cos(t * spd);
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3;
+    for (let i = 0; i < N; i++) {
+      ctx.beginPath(); ctx.ellipse(cx + (i - N / 2) * 14, cy, 10, 58, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = '#F43F5E'; ctx.fillRect(mx - 36, cy - 16, 36, 32);
+    ctx.fillStyle = '#06B6D4'; ctx.fillRect(mx, cy - 16, 36, 32);
+    setReadouts([['Turns N', `${N}`], ['Induced ε', `${emf.toFixed(2)} V`, 'text-amber-300'], ['Flux Φ', `${(B * Math.sin(t * spd)).toFixed(2)} Wb`], ['Time', `${t.toFixed(1)} s`]]);
+  } else if (sim.mode === 'circuit') {
+    const V = state.params.voltage || 12, R = state.params.res || 60, f = state.params.freq || 1.8;
+    const I = V / R;
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let x = 0; x < cw; x += 3) {
+      const u = (x / cw) * Math.PI * 4 - t * f * 2;
+      const y = cy - Math.sin(u) * Math.min(120, V * 6);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let x = 0; x < cw; x += 3) {
+      const u = (x / cw) * Math.PI * 4 - t * f * 2 - 0.5;
+      const y = cy - Math.sin(u) * Math.min(90, I * 180);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    setReadouts([['Voltage V', `${V.toFixed(1)} V`, 'text-cyan-300'], ['Resistance', `${R} Ω`], ['Current I', `${(I * 1000).toFixed(1)} mA`, 'text-emerald-300'], ['Power P', `${(V * I).toFixed(2)} W`, 'text-amber-300']]);
+  } else {
+    const q1 = state.params.q1 || 6, q2 = state.params.q2 || -6, sep = state.params.sep || 170;
+    const c1 = { x: cx - sep / 2, y: cy, q: q1 }, c2 = { x: cx + sep / 2, y: cy, q: q2 };
+    for (let gx = 40; gx < cw; gx += 46) {
+      for (let gy = 40; gy < ch; gy += 46) {
+        let ex = 0, ey = 0;
+        [c1, c2].forEach(c => {
+          const dx = gx - c.x, dy = gy - c.y, r2 = dx * dx + dy * dy + 220;
+          const e = c.q / r2;
+          ex += e * dx; ey += e * dy;
+        });
+        const m = Math.hypot(ex, ey) || 1;
+        drawArrow(gx, gy, gx + (ex / m) * 18, gy + (ey / m) * 18, 'rgba(6,182,212,0.55)', 1.5);
+      }
+    }
+    [c1, c2].forEach(c => {
+      ctx.fillStyle = c.q >= 0 ? '#F43F5E' : '#06B6D4';
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(c.x, c.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(c.q >= 0 ? '+' : '−', c.x, c.y);
+    });
+    setReadouts([['Charge q₁', `${q1} μC`, q1 >= 0 ? 'text-rose-400' : 'text-cyan-300'], ['Charge q₂', `${q2} μC`, q2 >= 0 ? 'text-rose-400' : 'text-cyan-300'], ['Sep (d)', `${sep} px`], ['Force ∝', `${(Math.abs(q1 * q2) / (sep / 100) ** 2).toFixed(1)}`]]);
+  }
+}
+
+// 8. QUANTUM, ATOMIC & NUCLEAR ENGINE
+function engineQuantum(sim, dt) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+  const t = state.simTime;
+
+  if (sim.mode === 'bohr') {
+    const n = Math.round(state.params.n || 3), spd = state.params.speed || 1.6;
+    for (let i = 1; i <= 6; i++) {
+      const r = i * Math.min(cw, ch) * 0.068;
+      ctx.strokeStyle = i === n ? 'rgba(6,182,212,0.8)' : 'rgba(148,163,184,0.18)';
+      ctx.lineWidth = i === n ? 2.2 : 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    const r = n * Math.min(cw, ch) * 0.068;
+    const th = t * spd * (2.5 / n);
+    ctx.fillStyle = '#F59E0B'; ctx.shadowColor = '#F59E0B'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#06B6D4'; ctx.shadowColor = '#06B6D4'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(cx + r * Math.cos(th), cy + r * Math.sin(th), 7, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    setReadouts([['Shell n', `${n}`], ['Energy E_n', `${(-13.6 / (n * n)).toFixed(2)} eV`, 'text-amber-300'], ['Radius', `${(n * n * 0.529).toFixed(2)} Å`, 'text-cyan-300'], ['Time', `${t.toFixed(1)} s`]]);
+  } else if (sim.mode === 'decay') {
+    const halfLife = state.params.halfLife || 6.0;
+    const lam = Math.log(2) / halfLife;
+    const cols = Math.ceil(Math.sqrt(state.nuclei.length * 1.4));
+    let aliveCount = 0;
+    state.nuclei.forEach(n => {
+      if (n.alive && state.playing && Math.random() < lam * dt) n.alive = false;
+      if (n.alive) aliveCount++;
+      const px = cx - (cols * 18) / 2 + n.x * 18;
+      const py = cy - (cols * 12) / 2 + n.y * 18;
+      ctx.fillStyle = n.alive ? '#10B981' : '#334155';
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+    });
+    setReadouts([['Remaining', `${aliveCount} / ${state.nuclei.length}`, 'text-emerald-300'], ['Half-Life', `${halfLife.toFixed(1)} s`, 'text-amber-300'], ['Decay λ', `${lam.toFixed(3)} /s`], ['Time (t)', `${t.toFixed(1)} s`]]);
+  } else {
+    const n = Math.round(state.params.n || 2), w = state.params.width || 220, spd = state.params.speed || 1.6;
+    const left = cx - w / 2;
+    ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3;
+    ctx.strokeRect(left, cy - 110, w, 220);
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120;
+      const psi = Math.sin(n * Math.PI * u) * Math.cos(t * spd * 2);
+      const px = left + u * w, py = cy - psi * 80;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(139,92,246,0.75)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120;
+      const prob = Math.pow(Math.sin(n * Math.PI * u), 2);
+      const px = left + u * w, py = cy + 95 - prob * 100;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    setReadouts([['Quantum n', `${n}`], ['Energy ∝ n²', `${n * n} E₁`, 'text-violet-300'], ['Nodes', `${n - 1}`, 'text-cyan-300'], ['Box Width', `${w} px`]]);
+  }
+}
+
+// 9. FLUID & THERMODYNAMICS ENGINE
+function engineFluidThermo(sim, dt) {
+  const cx = cw / 2, cy = ch / 2;
+  drawGrid(cx, cy, 45);
+  const t = state.simTime;
+
+  if (sim.mode === 'venturi') {
+    const flow = state.params.flow || 4.0, constrict = state.params.constriction || 0.45;
+    for (let i = -3; i <= 3; i++) {
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.55)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 40; x <= cw - 40; x += 12) {
+        const u = (x - cx) / 140;
+        const neck = 1 - (1 - constrict) * Math.exp(-u * u * 2.2);
+        const y = cy + i * 26 * neck + Math.sin(x * 0.04 - t * flow * 2) * 3;
+        x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    setReadouts([['Flow Rate Q', `${flow.toFixed(1)}`], ['Neck Ratio', `${constrict.toFixed(2)}`], ['Max Speed', `${(flow / constrict).toFixed(1)}`, 'text-amber-300'], ['Pressure', 'Drops at Neck', 'text-emerald-300']]);
+  } else if (sim.mode === 'buoyancy') {
+    const ro = state.params.rhoObj || 0.65, rf = state.params.rhoFluid || 1.0;
+    const eqY = cy + Math.max(-70, Math.min(110, (ro / rf - 0.5) * 140));
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.2)'; ctx.fillRect(cx - 160, cy - 20, 320, 175);
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2; ctx.strokeRect(cx - 160, cy - 20, 320, 175);
+    const by = eqY + Math.sin(t * 2.2) * 6;
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(cx - 32, by - 32, 64, 64);
+    setReadouts([['Body ρ', `${ro.toFixed(2)} g/cm³`], ['Fluid ρ', `${rf.toFixed(2)} g/cm³`], ['State', ro < rf ? 'Floats' : ro > rf ? 'Sinks' : 'Neutral', 'text-emerald-300'], ['Buoyancy', `${(rf / ro).toFixed(2)}× W`]]);
+  } else if (sim.mode === 'pv') {
+    const th = state.params.th || 680, tc = state.params.tc || 280;
+    const eff = Math.max(0, 1 - tc / th);
+    ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.min(170, (state.params.vol || 3.2) * 42), 95, -0.25, 0, Math.PI * 2);
+    ctx.stroke();
+    const ang = t * 1.8;
+    const px = cx + Math.cos(ang) * Math.min(170, (state.params.vol || 3.2) * 42);
+    const py = cy + Math.sin(ang) * 95;
+    ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+    setReadouts([['T_hot', `${th} K`, 'text-rose-400'], ['T_cold', `${tc} K`, 'text-cyan-300'], ['Carnot η', `${(eff * 100).toFixed(1)}%`, 'text-emerald-300'], ['Cycle', 'Clockwise Work']]);
+  } else {
+    const temp = state.params.temp || 4.5, rad = state.params.radius || 5;
+    const bw = Math.min(cw - 100, 440), bh = Math.min(ch - 100, 280);
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
+    state.particles.forEach(p => {
+      if (state.playing) {
+        p.x += p.vx * temp * dt * 20;
+        p.y += p.vy * temp * dt * 20;
+        if (Math.abs(p.x) > bw / 2 - rad) p.vx *= -1;
+        if (Math.abs(p.y) > bh / 2 - rad) p.vy *= -1;
+      }
+      ctx.fillStyle = p.hue;
+      ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, rad, 0, Math.PI * 2); ctx.fill();
+    });
+    setReadouts([['Particles N', `${state.particles.length}`], ['Temp Scale', `${temp.toFixed(1)}`, 'text-amber-300'], ['Pressure ∝', `${(state.particles.length * temp / 10).toFixed(1)}`, 'text-cyan-300'], ['v_rms ∝', `${Math.sqrt(temp).toFixed(2)}`]]);
+  }
+}
+
+// 10. 2D MATH PLOTTER (Functions, Derivatives, Integrals, Conics, ODE, Unit Circle)
+function engineMath2D(sim) {
+  const cx = cw / 2, cy = ch / 2;
+  const sc = 48;
+  drawGrid(cx, cy, sc);
+
+  if (sim.mode === 'unitcircle') {
+    const r = Math.min(state.params.radius || 115, Math.min(cw, ch) * 0.36);
+    const th = (state.params.speed || 1) > 0
+      ? state.simTime * state.params.speed + ((state.params.angle || 0) * Math.PI) / 180
+      : ((state.params.angle || 45) * Math.PI) / 180;
+    const x = cx + r * Math.cos(th), y = cy - r * Math.sin(th);
+    ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    drawArrow(cx, cy, x, y, '#06B6D4', 2.5);
+    ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, y); ctx.stroke();
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, cy); ctx.stroke();
+    setReadouts([['Angle θ', `${(((th * 180 / Math.PI) % 360) + 360) % 360 | 0}°`], ['sin(θ)', `${Math.sin(th).toFixed(3)}`, 'text-emerald-300'], ['cos(θ)', `${Math.cos(th).toFixed(3)}`, 'text-amber-300'], ['tan(θ)', `${Math.tan(th).toFixed(2)}`, 'text-violet-300']]);
+    return;
+  }
+
+  if (sim.mode === 'conic') {
+    const a = state.params.a || 2.2, b = state.params.b || 1.4, mode = Math.round(state.params.mode || 0);
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.8;
+    if (mode === 0) {
+      ctx.beginPath(); ctx.ellipse(cx, cy, a * sc, b * sc, 0, 0, Math.PI * 2); ctx.stroke();
+      const ecc = Math.sqrt(Math.max(0, 1 - (Math.min(a, b) ** 2) / (Math.max(a, b) ** 2)));
+      setReadouts([['Type', 'Ellipse'], ['a / b', `${a.toFixed(1)} / ${b.toFixed(1)}`], ['Eccentricity e', `${ecc.toFixed(3)}`, 'text-emerald-300'], ['Area πab', `${(Math.PI * a * b).toFixed(2)}`]]);
+    } else if (mode === 1) {
+      ctx.beginPath();
+      for (let t = -2.2; t <= 2.2; t += 0.05) {
+        const px = cx + a * sc * Math.cosh(t), py = cy - b * sc * Math.sinh(t);
+        t === -2.2 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let t = -2.2; t <= 2.2; t += 0.05) {
+        const px = cx - a * sc * Math.cosh(t), py = cy - b * sc * Math.sinh(t);
+        t === -2.2 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      setReadouts([['Type', 'Hyperbola'], ['a / b', `${a.toFixed(1)} / ${b.toFixed(1)}`], ['e', `${Math.sqrt(1 + (b * b) / (a * a)).toFixed(3)}`, 'text-amber-300'], ['Focus c', `${Math.hypot(a, b).toFixed(2)}`]]);
+    } else {
+      ctx.beginPath();
+      for (let px = 0; px <= cw; px += 3) {
+        const x = (px - cx) / sc, py = cy - a * x * x * sc * 0.5;
+        px === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      setReadouts([['Type', 'Parabola'], ['Scale a', `${a.toFixed(2)}`], ['Eccentricity', '1.000', 'text-emerald-300'], ['Vertex', '(0, 0)']]);
+    }
+    return;
+  }
+
+  if (sim.mode === 'ode') {
+    const k = state.params.k ?? 0.8, y0 = state.params.scale || 1.0;
+    for (let gx = 36; gx < cw; gx += 38) {
+      for (let gy = 36; gy < ch; gy += 38) {
+        const y = (cy - gy) / sc;
+        const slope = k * y;
+        const ang = Math.atan(slope);
+        ctx.strokeStyle = 'rgba(148,163,184,0.38)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(gx - 10 * Math.cos(ang), gy + 10 * Math.sin(ang));
+        ctx.lineTo(gx + 10 * Math.cos(ang), gy - 10 * Math.sin(ang)); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let px = 0; px < cw; px += 3) {
+      const x = (px - cx) / sc, py = cy - y0 * Math.exp(k * x) * sc;
+      px === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    setReadouts([['Rate k', `${k.toFixed(2)}`], ['Seed y₀', `${y0.toFixed(2)}`], ['Behavior', k > 0 ? 'Growth' : 'Decay', 'text-emerald-300'], ['Equation', 'y₀ e^{kx}']]);
+    return;
+  }
+
+  if (sim.mode === 'integral') {
+    const n = Math.round(state.params.n || 16), a = state.params.lower ?? -2.2, b = state.params.upper ?? 2.8;
+    const f = x => 0.25 * x * x + 0.8 * Math.sin(x) + 1.4;
+    const dx = (b - a) / n;
+    let sum = 0;
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.25)'; ctx.strokeStyle = 'rgba(6, 182, 212, 0.7)';
+    for (let i = 0; i < n; i++) {
+      const xi = a + (i + 0.5) * dx, h = f(xi);
+      sum += h * dx;
+      ctx.fillRect(cx + (a + i * dx) * sc, cy - h * sc, dx * sc, h * sc);
+      ctx.strokeRect(cx + (a + i * dx) * sc, cy - h * sc, dx * sc, h * sc);
+    }
+    ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let px = 0; px < cw; px += 3) {
+      const x = (px - cx) / sc, py = cy - f(x) * sc;
+      px === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    setReadouts([['Partitions N', `${n}`], ['Interval', `[${a.toFixed(1)}, ${b.toFixed(1)}]`], ['Riemann Area', `${sum.toFixed(3)}`, 'text-cyan-300'], ['Δx', `${dx.toFixed(3)}`]]);
+    return;
+  }
+
+  // General function plotter & derivative visualizer
+  const fn = x => {
+    const a = state.params.a ?? 1, b = state.params.b ?? 0, c = state.params.c ?? 0;
+    switch (sim.mode) {
+      case 'poly': return a * x * x * x + b * x * x + c * x;
+      case 'line': return (state.params.m ?? 1.2) * x + (state.params.b ?? 0.5);
+      case 'exp': return a * Math.exp(b * x);
+      case 'abs': return a * Math.abs(x - (state.params.h ?? 0)) + (state.params.k ?? 0);
+      case 'recip': return a / (x - (state.params.h ?? 0) + 0.0001) + (state.params.k ?? 0);
+      case 'log': return a * Math.log(Math.max(0.01, b * x + c));
+      case 'tan': return a * Math.tan(b * x);
+      case 'damped': return (state.params.amp ?? 2.5) * Math.exp(-(state.params.k ?? 0.35) * Math.abs(x)) * Math.cos((state.params.w ?? 4) * x);
+      case 'derivative': return a * Math.sin(x) + b * 0.25 * x * x;
+      default: return a * x * x + b * x + c;
+    }
+  };
+  ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  let started = false;
+  for (let px = 0; px < cw; px += 2) {
+    const x = (px - cx) / sc, y = fn(x);
+    if (!isFinite(y) || Math.abs(y) > 20) { started = false; continue; }
+    const py = cy - y * sc;
+    started ? ctx.lineTo(px, py) : (ctx.moveTo(px, py), started = true);
+  }
+  ctx.stroke();
+
+  if (sim.mode === 'derivative') {
+    const x0 = state.params.x0 ?? 1.0, h = 0.001;
+    const y0 = fn(x0), slope = (fn(x0 + h) - fn(x0 - h)) / (2 * h);
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx + (x0 - 2.2) * sc, cy - (y0 - 2.2 * slope) * sc);
+    ctx.lineTo(cx + (x0 + 2.2) * sc, cy - (y0 + 2.2 * slope) * sc);
+    ctx.stroke();
+    ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(cx + x0 * sc, cy - y0 * sc, 7, 0, Math.PI * 2); ctx.fill();
+    setReadouts([['x₀', `${x0.toFixed(2)}`], ['f(x₀)', `${y0.toFixed(2)}`, 'text-cyan-300'], ['Slope f\'(x₀)', `${slope.toFixed(3)}`, 'text-amber-300'], ['Angle', `${(Math.atan(slope) * 180 / Math.PI).toFixed(1)}°`]]);
+  } else {
+    setReadouts([['Mode', sim.mode], ['f(0)', `${isFinite(fn(0)) ? fn(0).toFixed(2) : 'undef'}`, 'text-cyan-300'], ['f(1)', `${isFinite(fn(1)) ? fn(1).toFixed(2) : 'undef'}`, 'text-emerald-300'], ['f(-1)', `${isFinite(fn(-1)) ? fn(-1).toFixed(2) : 'undef'}`, 'text-violet-300']]);
+  }
+}
+
+// 11. 3D PROJECTION, MATRIX TRANSFORMATION & VECTORS ENGINE
+function project3D(x, y, z, rx, ry, scale = 120) {
+  const cosY = Math.cos(ry), sinY = Math.sin(ry);
+  const cosX = Math.cos(rx), sinX = Math.sin(rx);
+  let x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
+  let y2 = y * cosX - z1 * sinX, z2 = y * sinX + z1 * cosX;
+  const p = 4.2 / (4.2 + z2);
+  return { x: cw / 2 + x1 * scale * p, y: ch / 2 - y2 * scale * p };
+}
+
+function engineMath3D(sim) {
+  const cx = cw / 2, cy = ch / 2;
+
+  if (sim.mode === 'matrix') {
+    const a = state.params.a ?? 1.2, b = state.params.b ?? 0.4, c = state.params.c ?? 0, d = state.params.d ?? 1.0;
+    const sc = 48;
+    drawGrid(cx, cy, sc);
+    ctx.strokeStyle = 'rgba(6,182,212,0.45)'; ctx.lineWidth = 1.4;
+    for (let i = -4; i <= 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + (a * i + b * -4) * sc, cy - (c * i + d * -4) * sc);
+      ctx.lineTo(cx + (a * i + b * 4) * sc, cy - (c * i + d * 4) * sc);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + (a * -4 + b * i) * sc, cy - (c * -4 + d * i) * sc);
+      ctx.lineTo(cx + (a * 4 + b * i) * sc, cy - (c * 4 + d * i) * sc);
+      ctx.stroke();
+    }
+    drawArrow(cx, cy, cx + a * sc * 1.4, cy - c * sc * 1.4, '#10B981', 3);
+    drawArrow(cx, cy, cx + b * sc * 1.4, cy - d * sc * 1.4, '#F59E0B', 3);
+    const det = a * d - b * c, tr = a + d;
+    setReadouts([['det(A)', `${det.toFixed(2)}`, det === 0 ? 'text-rose-400' : 'text-cyan-300'], ['Trace', `${tr.toFixed(2)}`], ['î′', `(${a.toFixed(1)}, ${c.toFixed(1)})`, 'text-emerald-300'], ['ĵ′', `(${b.toFixed(1)}, ${d.toFixed(1)})`, 'text-amber-300']]);
+    return;
+  }
+
+  if (sim.mode === 'vectors') {
+    const ux = state.params.ux ?? 3, uy = state.params.uy ?? 1.6, vx = state.params.vx ?? -1.2, vy = state.params.vy ?? 2.8;
+    const sc = 42; drawGrid(cx, cy, sc);
+    drawArrow(cx, cy, cx + ux * sc, cy - uy * sc, '#06B6D4', 3);
+    drawArrow(cx, cy, cx + vx * sc, cy - vy * sc, '#8B5CF6', 3);
+    drawArrow(cx, cy, cx + (ux + vx) * sc, cy - (uy + vy) * sc, '#10B981', 3);
+    const dot = ux * vx + uy * vy, cross = ux * vy - uy * vx;
+    setReadouts([['u + v', `(${(ux + vx).toFixed(1)}, ${(uy + vy).toFixed(1)})`, 'text-emerald-300'], ['Dot u·v', `${dot.toFixed(2)}`, 'text-amber-300'], ['Cross u×v', `${cross.toFixed(2)}`, 'text-violet-300'], ['|u|', `${Math.hypot(ux, uy).toFixed(2)}`, 'text-cyan-300']]);
+    return;
+  }
+
+  const rx = state.rotX, ry = state.rotY + (state.playing ? state.simTime * 0.45 : 0);
+  if (sim.mode === 'helix') {
+    const pitch = state.params.rx || 0.4, turns = state.params.ry || 5, r = state.params.sides || 1.2;
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const t = (i / 200) * Math.PI * 2 * turns;
+      const p = project3D(r * Math.cos(t), (i / 200 - 0.5) * turns * pitch * 1.4, r * Math.sin(t), rx, ry, 95);
+      i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    setReadouts([['Pitch', `${pitch.toFixed(2)}`], ['Turns', `${turns}`], ['Radius', `${r.toFixed(1)}`], ['View', 'Drag to Rotate']]);
+  } else if (sim.mode === 'solid') {
+    const type = Math.round(state.params.sides || 0);
+    const verts = type === 1
+      ? [[1.2,0,0],[-1.2,0,0],[0,1.2,0],[0,-1.2,0],[0,0,1.2],[0,0,-1.2]]
+      : type === 2
+      ? [[0,1.2,0],[1,-0.7,1],[-1,-0.7,1],[0,-0.7,-1.2]]
+      : [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+    const edges = type === 1
+      ? [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]]
+      : type === 2
+      ? [[0,1],[0,2],[0,3],[1,2],[2,3],[3,1]]
+      : [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    const pts = verts.map(v => project3D(v[0], v[1], v[2], rx, ry, 100));
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2.4;
+    edges.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); ctx.stroke(); });
+    pts.forEach(p => { ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); });
+    setReadouts([['Vertices', `${verts.length}`], ['Edges', `${edges.length}`], ['Solid', type === 1 ? 'Octahedron' : type === 2 ? 'Tetrahedron' : 'Cube'], ['Euler V-E+F', '2', 'text-emerald-300']]);
+  } else {
+    const f = state.params.freq || 1.5, amp = state.params.amp || 1.1;
+    ctx.strokeStyle = 'rgba(139,92,246,0.75)'; ctx.lineWidth = 1.4;
+    for (let i = -8; i <= 8; i++) {
+      ctx.beginPath();
+      for (let j = -8; j <= 8; j++) {
+        const x = i * 0.25, z = j * 0.25;
+        const y = sim.mode === 'saddle' ? (x * x - z * z) * amp * 0.4 : amp * Math.sin(f * Math.hypot(x, z) - state.simTime * (state.params.speed || 1));
+        const p = project3D(x, y * 0.55, z, rx, ry, 110);
+        j === -8 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+    setReadouts([['Surface', sim.mode === 'saddle' ? 'z = x²-y²' : 'z = sin(ωr)'], ['Amp', `${amp.toFixed(1)}`], ['Freq', `${f.toFixed(1)}`], ['Interact', 'Drag 3D']]);
+  }
+}
+
+// 12. PROBABILITY, STATISTICS, MONTE CARLO & COMPLEX ENGINE
+function engineProbComplex(sim) {
+  const cx = cw / 2, cy = ch / 2;
+
+  if (sim.mode === 'montecarlo') {
+    const s = Math.min(cw, ch) * 0.68 * (state.params.radius || 0.9);
+    const left = cx - s / 2, top = cy - s / 2;
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(left, top, s, s);
+    ctx.strokeStyle = '#06B6D4'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, s / 2, 0, Math.PI * 2); ctx.stroke();
+    const rate = Math.round(state.params.rate || 12);
+    if (state.playing) {
+      for (let i = 0; i < rate; i++) {
+        const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
+        const inside = x * x + y * y <= 1;
+        state.mc.total++;
+        if (inside) state.mc.inside++;
+        if (state.mc.pts.length < 2200) state.mc.pts.push({ x, y, inside });
+      }
+    }
+    state.mc.pts.forEach(p => {
+      ctx.fillStyle = p.inside ? '#10B981' : '#8B5CF6';
+      ctx.fillRect(cx + p.x * (s / 2), cy + p.y * (s / 2), 2.5, 2.5);
+    });
+    const piEst = state.mc.total ? (4 * state.mc.inside / state.mc.total) : 0;
+    setReadouts([['Total Darts', `${state.mc.total}`], ['Inside Circle', `${state.mc.inside}`, 'text-emerald-300'], ['Est. π', `${piEst.toFixed(5)}`, 'text-amber-300'], ['Error', `${Math.abs(Math.PI - piEst).toFixed(5)}`]]);
+  } else if (sim.mode === 'complex') {
+    drawGrid(cx, cy, 48);
+    const r = state.params.r || 1.15, th = ((state.params.theta || 35) * Math.PI) / 180, pwr = Math.round(state.params.power || 5);
+    ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.beginPath(); ctx.arc(cx, cy, 90, 0, Math.PI * 2); ctx.stroke();
+    let px = cx, py = cy;
+    for (let k = 1; k <= pwr; k++) {
+      const mag = Math.pow(r, k) * 90, ang = th * k + state.simTime * 0.15;
+      const nx = cx + mag * Math.cos(ang), ny = cy - mag * Math.sin(ang);
+      drawArrow(cx, cy, nx, ny, k === pwr ? '#F59E0B' : 'rgba(6,182,212,0.75)', k === pwr ? 3 : 1.6);
+      px = nx; py = ny;
+    }
+    setReadouts([['|z|', `${r.toFixed(2)}`], ['Angle θ', `${state.params.theta}°`], ['|z^n|', `${Math.pow(r, pwr).toFixed(2)}`, 'text-amber-300'], ['Power n', `${pwr}`]]);
+  } else {
+    drawGrid(cx, cy, 48);
+    const mu = state.params.mean || 0, sig = state.params.std || 1.0;
+    ctx.strokeStyle = '#06B6D4'; ctx.fillStyle = 'rgba(6,182,212,0.22)'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(0, cy + 120);
+    for (let px = 0; px <= cw; px += 3) {
+      const x = (px - cx) / 55;
+      const pdf = (1 / (sig * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * Math.pow((x - mu) / sig, 2));
+      ctx.lineTo(px, cy + 120 - pdf * 290);
+    }
+    ctx.lineTo(cw, cy + 120); ctx.closePath(); ctx.fill(); ctx.stroke();
+    setReadouts([['Mean μ', `${mu.toFixed(2)}`], ['Std Dev σ', `${sig.toFixed(2)}`, 'text-cyan-300'], ['Variance σ²', `${(sig * sig).toFixed(2)}`, 'text-emerald-300'], ['Peak f(μ)', `${(1 / (sig * Math.sqrt(2 * Math.PI))).toFixed(3)}`, 'text-amber-300']]);
+  }
+}
+
+/* ==========================================================================
+   7. ANIMATION LOOP & EVENT WIRING
+   ========================================================================== */
+let lastTs = 0;
+function startLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  lastTs = performance.now();
+  const loop = (ts) => {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const dt = rawDt * state.speed;
+    if (state.playing) state.simTime += dt;
+    renderFrame(dt);
+    rafId = requestAnimationFrame(loop);
+  };
+  rafId = requestAnimationFrame(loop);
+}
+
+// Interactive 3D drag (mouse + touch)
+canvas.addEventListener('pointerdown', (e) => {
+  state.dragging = true;
+  state.lastMouse = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!state.dragging) return;
+  const dx = e.clientX - state.lastMouse.x;
+  const dy = e.clientY - state.lastMouse.y;
+  state.rotY += dx * 0.01;
+  state.rotX += dy * 0.01;
+  state.lastMouse = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointerup', () => { state.dragging = false; });
+
+// Mobile sidebar helpers
+function openMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('-translate-x-full');
+  document.getElementById('sidebarBackdrop').classList.remove('hidden');
+}
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.add('-translate-x-full');
+  document.getElementById('sidebarBackdrop').classList.add('hidden');
+}
+
+// Event Listeners
+document.getElementById('toggleSidebarBtn').addEventListener('click', openMobileSidebar);
+document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  document.getElementById('searchInputMobile').value = e.target.value;
+  renderSimGrid();
+});
+document.getElementById('searchInputMobile').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  document.getElementById('searchInput').value = e.target.value;
+  renderSimGrid();
+});
+document.querySelectorAll('.disc-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.discipline = btn.dataset.discipline;
+    state.category = 'all';
+    updateDisciplineButtons();
+    buildSidebarCategories();
+    renderSimGrid();
+  });
+});
+document.getElementById('favFilterBtn').addEventListener('click', () => {
+  state.favOnly = !state.favOnly;
+  updateFavFilterBtn();
+  renderSimGrid();
+});
+document.getElementById('difficultyFilter').addEventListener('change', (e) => {
+  state.difficulty = e.target.value;
+  renderSimGrid();
+});
+document.getElementById('clearFiltersBtn').addEventListener('click', resetAllFilters);
+document.getElementById('randomSimBtn').addEventListener('click', () => {
+  const pick = SIMULATIONS[Math.floor(Math.random() * SIMULATIONS.length)];
+  openLab(pick.id);
+});
+document.getElementById('viewGridBtn').addEventListener('click', () => {
+  state.viewMode = 'grid';
+  document.getElementById('viewGridBtn').className = 'p-1.5 rounded-md bg-slate-800 text-cyan-400';
+  document.getElementById('viewListBtn').className = 'p-1.5 rounded-md text-slate-400 hover:text-slate-200';
+  renderSimGrid();
+});
+document.getElementById('viewListBtn').addEventListener('click', () => {
+  state.viewMode = 'list';
+  document.getElementById('viewListBtn').className = 'p-1.5 rounded-md bg-slate-800 text-cyan-400';
+  document.getElementById('viewGridBtn').className = 'p-1.5 rounded-md text-slate-400 hover:text-slate-200';
+  renderSimGrid();
+});
+
+// Lab Modal buttons
+document.getElementById('closeLabBtn').addEventListener('click', closeLab);
+document.getElementById('labFavBtn').addEventListener('click', () => { if (state.activeSim) toggleFav(state.activeSim.id); });
+document.getElementById('labPrevBtn').addEventListener('click', () => {
+  const idx = SIMULATIONS.findIndex(s => s.id === state.activeSim?.id);
+  if (idx >= 0) openLab(SIMULATIONS[(idx - 1 + SIMULATIONS.length) % SIMULATIONS.length].id);
+});
+document.getElementById('labNextBtn').addEventListener('click', () => {
+  const idx = SIMULATIONS.findIndex(s => s.id === state.activeSim?.id);
+  if (idx >= 0) openLab(SIMULATIONS[(idx + 1) % SIMULATIONS.length].id);
+});
+document.getElementById('playPauseBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  document.getElementById('playPauseIcon').textContent = state.playing ? '⏸' : '▶';
+  document.getElementById('playPauseText').textContent = state.playing ? 'Pause' : 'Play';
+});
+document.getElementById('resetSimBtn').addEventListener('click', resetSimState);
+document.getElementById('stepSimBtn').addEventListener('click', () => {
+  state.playing = false;
+  state.simTime += 0.08 * state.speed;
+  renderFrame(0.08 * state.speed);
+  document.getElementById('playPauseIcon').textContent = '▶';
+  document.getElementById('playPauseText').textContent = 'Play';
+});
+document.getElementById('speedSlider').addEventListener('input', (e) => {
+  state.speed = parseFloat(e.target.value);
+  document.getElementById('speedVal').textContent = `${state.speed.toFixed(1)}×`;
+});
+['Grid','Vectors','Trail','Labels'].forEach(k => {
+  document.getElementById(`opt${k}`).addEventListener('change', (e) => {
+    state.opts[k.toLowerCase()] = e.target.checked;
+  });
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.activeSim) closeLab();
+});
+
+// Boot application
+buildSidebarCategories();
+renderSimGrid();
+</script>
+</body>
+</html>
