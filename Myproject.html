@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is reading books actually beneficial?</title>
+<style>
+  :root {
+    --accent: #2f7fd1; --warm: #e8833a; --green: #2f9e7a; --purple: #7b61d6; --red: #d9534f;
+    --ink: #1d2330; --muted: #6b7280; --paper: #fbfaf7; --card: #ffffff; --line: #e5e7eb; --soft: #f2f5fa;
+  }
+  body.dark {
+    --ink: #e8ebf2; --muted: #9aa3b2; --paper: #12151c; --card: #1c212c; --line: #2c3340; --soft: #232a36;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: Georgia, 'Iowan Old Style', serif; background: var(--paper); color: var(--ink); line-height: 1.75; font-size: 18px; transition: background .3s, color .3s; }
+  h1, h2, h3, .ui { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+  #progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; background: linear-gradient(90deg, var(--accent), var(--green)); z-index: 50; }
+
+  .topbar { position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--paper); border-bottom: 1px solid var(--line); font-family: system-ui, sans-serif; font-size: 0.9rem; }
+  .topbar a { color: var(--ink); text-decoration: none; margin-right: 14px; }
+  .topbar a:hover { color: var(--accent); }
+  .toggle { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; }
+
+  main { max-width: 880px; margin: 0 auto; padding: 0 24px 100px; }
+
+  .hero { margin: 40px 0 10px; padding: 56px 36px; border-radius: 24px; background: linear-gradient(135deg, #2f7fd1 0%, #7b61d6 55%, #e8833a 100%); color: #fff; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; background: rgba(255,255,255,.12); }
+  .kicker { font-family: system-ui, sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.12em; opacity: .85; }
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.08; margin: 10px 0 14px; max-width: 660px; }
+  .hero p { font-size: 1.2rem; max-width: 620px; opacity: .95; }
+  .cta { display: inline-block; margin-top: 12px; background: #fff; color: #1d2330; padding: 12px 20px; border-radius: 999px; font-family: system-ui, sans-serif; font-weight: 700; text-decoration: none; }
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 28px; font-family: system-ui, sans-serif; }
+  .stat { background: rgba(255,255,255,.16); border-radius: 14px; padding: 12px 16px; min-width: 120px; }
+  .stat b { display: block; font-size: 1.5rem; }
+
+  h2 { font-size: 1.9rem; margin: 96px 0 10px; line-height: 1.2; }
+  h2 .num { color: var(--accent); }
+  h3 { font-size: 1.1rem; margin: 0 0 8px; }
+  p { margin: 0 0 1.1em; }
+  .lead { font-size: 1.2rem; color: var(--muted); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px; margin: 26px 0; box-shadow: 0 4px 18px rgba(0,0,0,.05); font-family: system-ui, sans-serif; font-size: 0.97rem; }
+  .card-title { font-weight: 700; margin-bottom: 14px; font-size: 1.05rem; }
+  .control { margin-bottom: 18px; }
+  .control-head { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
+  .control-head b { color: var(--accent); font-size: 1.2rem; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 110px; gap: 12px; align-items: center; margin: 10px 0; }
+  .track { background: var(--soft); border-radius: 10px; height: 28px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .result { margin-top: 16px; padding: 16px; border-radius: 14px; background: var(--soft); }
+  .result strong { color: var(--accent); font-size: 1.3rem; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 9px 16px; border-radius: 999px; cursor: pointer; font: inherit; font-family: system-ui, sans-serif; transition: transform .15s, border-color .15s; }
+  .chip:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .meaning { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--soft); min-height: 56px; }
+
+  button.btn { font: inherit; font-family: system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 10px 16px; cursor: pointer; transition: transform .15s, border-color .15s; }
+  button.btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  button.btn.right { background: #e6f6ef; border-color: var(--green); }
+  button.btn.wrong { background: #fdecec; border-color: var(--red); }
+  button.btn:disabled { cursor: default; }
+  .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .feedback { margin-top: 12px; min-height: 1.4em; }
+  .opts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .switch input { display: none; }
+  .slider { width: 52px; height: 30px; border-radius: 30px; background: var(--line); position: relative; transition: background .3s; }
+  .slider::after { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .3s; }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider::after { transform: translateX(22px); }
+
+  .ring-wrap { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; }
+  .ring { width: 150px; height: 150px; }
+  .ring .bg { stroke: var(--soft); }
+  .ring .fg { stroke: var(--green); transition: stroke-dashoffset .6s ease; }
+  .ring text { fill: var(--ink); font-family: system-ui, sans-serif; }
+
+  .page-viz { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 12px; }
+  .page { width: 18px; height: 24px; border-radius: 3px; background: var(--soft); border: 1px solid var(--line); transition: background .3s; }
+  .page.read { background: var(--accent); border-color: var(--accent); }
+
+  .quiz-q { font-weight: 700; margin: 22px 0 10px; }
+  .why { margin-top: 8px; color: var(--muted); font-size: 0.95rem; }
+  .scoreline { margin-top: 14px; font-weight: 700; }
+
+  .statement { font-size: 1.15rem; font-weight: 600; min-height: 72px; padding: 18px; border-radius: 14px; background: var(--soft); font-family: Georgia, serif; }
+
+  .figure { margin: 26px 0; }
+  .figure svg { width: 100%; height: auto; border-radius: 18px; display: block; }
+  .figure figcaption { font-family: system-ui, sans-serif; font-size: 0.85rem; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  .match-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+  .match-card { background: var(--soft); border-radius: 14px; padding: 16px; }
+  .match-card b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  .tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 18px; }
+  .tip { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; font-family: system-ui, sans-serif; font-size: 0.95rem; }
+  .tip b { display: block; margin-bottom: 6px; font-size: 1.05rem; }
+
+  .note { font-family: system-ui, sans-serif; font-size: 0.85rem; color: var(--muted); margin-top: 90px; border-top: 1px solid var(--line); padding-top: 20px; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div class="topbar">
+  <div>
+    <a href="#s1">Words</a><a href="#s2">Speed</a><a href="#s3">Empathy</a><a href="#s4">Sleep</a><a href="#s5">Goal</a><a href="#s6">Quiz</a><a href="#s7">Game</a><a href="#s8">Match</a>
+  </div>
+  <button class="toggle" id="themeBtn">Dark mode</button>
+</div>
+
+<main>
+
+  <header class="hero reveal">
+    <div class="kicker">An explorable</div>
+    <h1>Is reading books actually beneficial?</h1>
+    <p>Everyone is told reading is good for them. So what does the evidence say, what is only a myth, and how much reading does it take? Scroll, play, and find out.</p>
+    <a class="cta" href="#s1">Start exploring</a>
+    <div class="stats">
+      <div class="stat"><b>8</b>interactive parts</div>
+      <div class="stat"><b>~15</b>minute read</div>
+      <div class="stat"><b>2 games</b>quiz and fact or myth</div>
+    </div>
+  </header>
+
+  <!-- 1 -->
+  <h2 id="s1" class="reveal"><span class="num">1.</span> Words you meet while reading</h2>
+  <p class="reveal">Books use a wider range of words than everyday talk. A novel or a science article introduces vocabulary you rarely hear in conversation. Vocabulary is one of the most consistent benefits linked to reading, and it grows slowly over years.</p>
+
+  <div class="figure reveal">
+    <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A row of books with words floating above">
+      <rect width="880" height="200" fill="#eef4ff"/>
+      <rect x="60" y="80" width="60" height="110" rx="6" fill="#2f7fd1"/>
+      <rect x="130" y="60" width="60" height="130" rx="6" fill="#e8833a"/>
+      <rect x="200" y="90" width="60" height="100" rx="6" fill="#2f9e7a"/>
+      <rect x="270" y="70" width="60" height="120" rx="6" fill="#7b61d6"/>
+      <rect x="340" y="100" width="60" height="90" rx="6" fill="#d9534f"/>
+      <rect x="410" y="75" width="60" height="115" rx="6" fill="#2f7fd1"/>
+      <text x="520" y="70" font-size="26" fill="#2f7fd1" font-family="system-ui">ubiquitous</text>
+      <text x="640" y="110" font-size="24" fill="#e8833a" font-family="system-ui">meticulous</text>
+      <text x="520" y="150" font-size="22" fill="#2f9e7a" font-family="system-ui">resilient</text>
+      <text x="700" y="170" font-size="20" fill="#7b61d6" font-family="system-ui">candid</text>
+    </svg>
+    <figcaption>Books hold words that rarely come up in everyday talk.</figcaption>
+  </div>
+
+  <div class="card reveal">
+    <div class="card-title">Estimate your yearly reading</div>
+    <div class="control">
+      <div class="control-head"><span>Minutes of reading per day</span><b id="minText"></b></div>
+      <input type="range" id="mins" min="0" max="120" step="5" value="20">
+    </div>
+    <div class="bar-row">
+      <div>Words per year</div>
+      <div class="track"><div class="fill" id="wordsFill" style="background:var(--accent)"></div></div>
+      <div id="wordsNum"></div>
+    </div>
+    <div class="result" id="wordsResult"></div>
+  </div>
+
+  <div class="card reveal">
+    <div class="card-title">Tap a word to see what it means</div>
+    <div class="chips" id="words"></div>
+    <div class="meaning" id="meaning">Pick a word above.</div>
+  </div>
+
+  <!-- 2 -->
+  <h2 id="s2" class="reveal"><span class="num">2.</span> Reading speed simulator</h2>
+  <p class="reveal">Reading speed varies a lot. Use the simulator to see how long a 300-page book takes at different speeds. The pages fill in as the time passes.</p>
+
+  <div class="card reveal">
+    <div class="control">
+      <div class="control-head"><span>Words per minute</span><b id="wpmText"></b></div>
+      <input type="range" id="wpm" min="100" max="500" step="10" value="250">
+    </div>
+    <div class="control">
+      <div class="control-head"><span>Words per page</span><b id="wppText"></b></div>
+      <input type="range" id="wpp" min="150" max="400" step="10" value="280">
+    </div>
+    <div class="result" id="speedResult"></div>
+    <div class="page-viz" id="pages"></div>
+  </div>
+
+  <div class="figure reveal">
+    <svg viewBox="0 0 880 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A timeline comparing slow and fast readers">
+      <rect width="880" height="180" fill="#fbfaf7"/>
+      <line x1="60" y1="70" x2="820" y2="70" stroke="#9aa3ad" stroke-width="4" stroke-linecap="round"/>
+      <line x1="60" y1="130" x2="820" y2="130" stroke="#9aa3ad" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="60" cy="70" r="10" fill="#e8833a"/><circle cx="520" cy="70" r="10" fill="#e8833a"/>
+      <circle cx="60" cy="130" r="10" fill="#2f9e7a"/><circle cx="300" cy="130" r="10" fill="#2f9e7a"/>
+      <text x="60" y="50" font-size="15" fill="#6b7280" font-family="system-ui">Slower reader: about 10 hours</text>
+      <text x="60" y="160" font-size="15" fill="#6b7280" font-family="system-ui">Faster reader: about 5 hours</text>
+    </svg>
+    <figcaption>The same book, read at different speeds.</figcaption>
+  </div>
+
+  <!-- 3 -->
+  <h2 id="s3" class="reveal"><span class="num">3.</span> Reading and empathy</h2>
+  <p class="reveal">Some studies link reading fiction to better understanding of other people's feelings. The evidence is real but modest, and newer studies report smaller effects, so treat it as a possibility rather than a rule.</p>
+
+  <div class="card reveal">
+    <div class="card-title">Put yourself in the scene</div>
+    <p style="margin-bottom:12px">A character in your book has just lost a job. Which reaction would help you understand them most?</p>
+    <div class="opts" id="empathyOpts"></div>
+    <div class="feedback" id="empathyFb"></div>
+  </div>
+
+  <div class="figure reveal">
+    <svg viewBox="0 0 880 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two people sharing a book">
+      <rect width="880" height="220" fill="#f2f5fa"/>
+      <circle cx="300" cy="90" r="36" fill="#2f7fd1"/>
+      <rect x="264" y="130" width="72" height="70" rx="18" fill="#2f7fd1"/>
+      <circle cx="580" cy="90" r="36" fill="#2f9e7a"/>
+      <rect x="544" y="130" width="72" height="70" rx="18" fill="#2f9e7a"/>
+      <path d="M360 150 Q440 110 520 150 L520 185 Q440 160 360 185 Z" fill="#fff" stroke="#e8833a" stroke-width="4"/>
+      <text x="440" y="210" text-anchor="middle" font-size="15" fill="#6b7280" font-family="system-ui">A story lets you see from another person's view</text>
+    </svg>
+    <figcaption>Fiction asks you to imagine a mind that is not your own.</figcaption>
+  </div>
+
+  <!-- 4 -->
+  <h2 id="s4" class="reveal"><span class="num">4.</span> Reading and sleep</h2>
+  <p class="reveal">A printed book is a calm way to wind down. Phones and tablets emit bright light, and some studies link screen use before bed with later sleep. Flip the switch to compare the two evenings.</p>
+
+  <div class="card reveal">
+    <label class="switch">
+      <input type="checkbox" id="screenSwitch">
+      <span class="slider"></span>
+      <span id="switchLabel" style="font-weight:600">Paper book</span>
+    </label>
+    <div style="margin-top:18px">
+      <div class="bar-row"><div>Wind-down</div><div class="track"><div class="fill" id="windFill" style="background:var(--green)"></div></div><div id="windNum"></div></div>
+      <div class="bar-row"><div>Light exposure</div><div class="track"><div class="fill" id="lightFill" style="background:var(--warm)"></div></div><div id="lightNum"></div></div>
+    </div>
+    <div class="result" id="sleepResult"></div>
+  </div>
+
+  <!-- 5 -->
+  <h2 id="s5" class="reveal"><span class="num">5.</span> Set a reading goal</h2>
+  <p class="reveal">Benefits come from habit more than from heroic bursts. Choose how many books you want this year and see your pace.</p>
+
+  <div class="card reveal">
+    <div class="control">
+      <div class="control-head"><span>Books this year</span><b id="goalText"></b></div>
+      <input type="range" id="goal" min="1" max="52" step="1" value="12">
+    </div>
+    <div class="control">
+      <div class="control-head"><span>Books finished so far</span><b id="doneText"></b></div>
+      <input type="range" id="done" min="0" max="52" step="1" value="4">
+    </div>
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 120 120">
+        <circle class="bg" cx="60" cy="60" r="50" fill="none" stroke-width="12"/>
+        <circle class="fg" id="ringFg" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+        <text id="ringPct" x="60" y="66" text-anchor="middle" font-size="22" font-weight="700">0%</text>
+      </svg>
+      <div id="paceText" style="flex:1;min-width:220px"></div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <h2 id="s6" class="reveal"><span class="num">6.</span> Quiz</h2>
+  <p class="reveal">Two short rounds. Answer each question, then see your score at the end of the round.</p>
+  <div class="card reveal" id="quiz1"></div>
+  <div class="card reveal" id="quiz2"></div>
+
+  <!-- 7 -->
+  <h2 id="s7" class="reveal"><span class="num">7.</span> Game: fact or myth?</h2>
+  <p class="reveal">Decide whether each statement is supported by evidence or is a common myth. Build a streak to see how well you know the topic.</p>
+  <div class="card reveal">
+    <div class="statement" id="stmt"></div>
+    <div class="opts" style="margin-top:14px">
+      <button class="btn" id="btnFact">Fact</button>
+      <button class="btn" id="btnMyth">Myth</button>
+      <button class="btn primary" id="btnNext">Next</button>
+    </div>
+    <div class="feedback" id="gameFb"></div>
+    <div class="scoreline" id="gameScore"></div>
+  </div>
+
+  <!-- 8 -->
+  <h2 id="s8" class="reveal"><span class="num">8.</span> Which reader are you?</h2>
+  <p class="reveal">Reading suits different people in different ways. Answer three quick questions to see which style fits you best.</p>
+
+  <div class="card reveal">
+    <div class="quiz-q" style="margin-top:0">1. How do you usually pick a book?</div>
+    <div class="opts" data-q="a"></div>
+    <div class="quiz-q">2. Where do you read most?</div>
+    <div class="opts" data-q="b"></div>
+    <div class="quiz-q">3. What do you want from a book?</div>
+    <div class="opts" data-q="c"></div>
+    <div class="result" id="readerResult" style="display:none"></div>
+  </div>
+
+  <div class="card reveal">
+    <div class="card-title">Explore the matches</div>
+    <div class="match-grid">
+      <div class="match-card"><b>The Adventurer</b>Loves stories with new worlds. Fantasy and sci-fi suit them well.</div>
+      <div class="match-card"><b>The Thinker</b>Enjoys ideas and facts. Science, history and essays are a good start.</div>
+      <div class="match-card"><b>The Feeler</b>Drawn to people and relationships. Literary fiction and memoir fit well.</div>
+      <div class="match-card"><b>The Builder</b>Reads to learn skills. Practical guides and biographies work well.</div>
+    </div>
+  </div>
+
+  <!-- final -->
+  <h2 class="reveal">The honest caveats</h2>
+  <p class="reveal">Most reading research is correlational. People who read a lot often have more education, more income and more free time, so it is hard to say reading alone causes the benefits. Scientists try to separate these factors, and the evidence is still mixed.</p>
+  <div class="tips reveal">
+    <div class="tip"><b>Choose what you enjoy</b>Books you like are more likely to become a habit, and habits are where the gains come from.</div>
+    <div class="tip"><b>Mix the types</b>Fiction, non-fiction and poetry may each build different skills.</div>
+    <div class="tip"><b>Small and steady</b>Ten minutes a day beats one long weekend session.</div>
+  </div>
+
+  <p class="note">This explorable simplifies a large, changing body of research. Speed, sleep and activity numbers are rough averages for illustration. For detailed questions, check current studies or ask a librarian or teacher.</p>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  // reveal on scroll
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    $('progress').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+  });
+
+  $('themeBtn').onclick = () => {
+    document.body.classList.toggle('dark');
+    $('themeBtn').textContent = document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode';
+  };
+
+  // 1: words per year
+  function updateWords() {
+    const mins = Number($('mins').value);
+    const words = Math.round(mins * 250 * 365);
+    $('minText').textContent = mins + ' min';
+    $('wordsNum').textContent = words.toLocaleString('en-US');
+    $('wordsFill').style.width = Math.min(words / 2000000 * 100, 100) + '%';
+    $('wordsResult').innerHTML = mins === 0
+      ? 'No reading today. Even ten minutes a day adds up over a year.'
+      : `At ${mins} minutes a day, you read about <strong>${words.toLocaleString('en-US')}</strong> words a year.`;
+  }
+  $('mins').addEventListener('input', updateWords);
+  updateWords();
+
+  // 1: vocabulary chips
+  const vocab = {
+    'Ubiquitous': 'Found everywhere. Phones are ubiquitous.',
+    'Meticulous': 'Very careful about details.',
+    'Ephemeral': 'Lasting a very short time.',
+    'Candid': 'Honest and direct.',
+    'Resilient': 'Able to recover quickly from difficulty.'
+  };
+  Object.keys(vocab).forEach(w => {
+    const c = document.createElement('button');
+    c.className = 'chip';
+    c.textContent = w;
+    c.onclick = () => {
+      document.querySelectorAll('#words .chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+      $('meaning').textContent = `${w}: ${vocab[w]}`;
+    };
+    $('words').appendChild(c);
+  });
+
+  // 2: reading speed
+  function updateSpeed() {
+    const wpm = Number($('wpm').value);
+    const wpp = Number($('wpp').value);
+    const pages = 300;
+    const minutes = pages * wpp / wpm;
+    const hours = minutes / 60;
+    $('wpmText').textContent = wpm + ' wpm';
+    $('wppText').textContent = wpp;
+    $('speedResult').innerHTML = `A ${pages}-page book takes about <strong>${hours.toFixed(1)} hours</strong> at this speed.`;
+    const container = $('pages');
+    container.innerHTML = '';
+    const count = 60;
+    const lit = Math.round(Math.min(hours / 12, 1) * count);
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'page' + (i < lit ? ' read' : '');
+      container.appendChild(p);
+    }
+  }
+  $('wpm').addEventListener('input', updateSpeed);
+  $('wpp').addEventListener('input', updateSpeed);
+  updateSpeed();
+
+  // 3: empathy
+  [
+    { t: 'Tell them to just try harder.', ok: false, why: 'This skips how they feel. Stories often reveal why a reaction is hard.' },
+    { t: 'Ask how they are feeling and what they are worried about.', ok: true, why: 'Good. This is the kind of perspective-taking fiction practices.' },
+    { t: 'Change the subject quickly.', ok: false, why: 'This avoids the feeling altogether.' }
+  ].forEach(item => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.textContent = item.t;
+    b.onclick = () => {
+      $('empathyOpts').querySelectorAll('button').forEach(x => x.disabled = true);
+      b.classList.add(item.ok ? 'right' : 'wrong');
+      $('empathyFb').textContent = item.why;
+    };
+    $('empathyOpts').appendChild(b);
+  });
+
+  // 4: sleep switch
+  function updateSleep() {
+    const screen = $('screenSwitch').checked;
+    $('switchLabel').textContent = screen ? 'Phone screen' : 'Paper book';
+    const wind = screen ? 35 : 85;
+    const light = screen ? 80 : 15;
+    $('windFill').style.width = wind + '%';
+    $('lightFill').style.width = light + '%';
+    $('windNum').textContent = wind + '%';
+    $('lightNum').textContent = light + '%';
+    $('sleepResult').textContent = screen
+      ? 'Bright light and endless content can keep your brain alert late at night.'
+      : 'A dim, quiet page is an easy signal to slow down before sleep.';
+  }
+  $('screenSwitch').addEventListener('change', updateSleep);
+  updateSleep();
+
+  // 5: goal ring
+  function updateGoal() {
+    const goal = Number($('goal').value);
+    let done = Number($('done').value);
+    if (done > goal) { done = goal; $('done').value = goal; }
+    $('goalText').textContent = goal;
+    $('doneText').textContent = done;
+    $('done').max = goal;
+    const pct = goal ? done / goal : 0;
+    $('ringFg').style.strokeDashoffset = 314.16 * (1 - pct);
+    $('ringPct').textContent = Math.round(pct * 100) + '%';
+    const expected = Math.round(goal * (new Date().getMonth() + 1) / 12);
+    $('paceText').innerHTML = `You have finished <strong>${done}</strong> of <strong>${goal}</strong> books. ` +
+      (done >= expected
+        ? 'You are on pace or ahead for the year.'
+        : `By this time of year, about ${expected} would be typical. A book every few weeks gets you there.`);
+  }
+  $('goal').addEventListener('input', updateGoal);
+  $('done').addEventListener('input', updateGoal);
+  updateGoal();
+
+  // 6: two quiz rounds
+  function buildQuiz(containerId, title, questions) {
+    const root = $(containerId);
+    root.innerHTML = `<div class="card-title">${title}</div>`;
+    let score = 0, answered = 0;
+    questions.forEach((item, i) => {
+      const box = document.createElement('div');
+      box.innerHTML = `<div class="quiz-q">${i + 1}. ${item.q}</div><div class="opts"></div><div class="why"></div>`;
+      const opts = box.querySelector('.opts');
+      const why = box.querySelector('.why');
+      item.opts.forEach((text, j) => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.textContent = text;
+        b.onclick = () => {
+          const right = j === item.a;
+          if (right) score++;
+          b.classList.add(right ? 'right' : 'wrong');
+          why.textContent = (right ? 'Correct. ' : 'Not quite. ') + item.why;
+          opts.querySelectorAll('button').forEach(x => x.disabled = true);
+          answered++;
+          if (answered === questions.length) {
+            const f = document.createElement('div');
+            f.className = 'scoreline';
+            f.textContent = `Round finished: ${score} out of ${questions.length} correct.`;
+            root.appendChild(f);
+          }
+        };
+        opts.appendChild(b);
+      });
+      root.appendChild(box);
+    });
+  }
+  buildQuiz('quiz1', 'Round 1: the research basics', [
+    { q: 'Which benefit has the clearest research support?', opts: ['Better vocabulary', 'Guaranteed higher income', 'Never getting sick'], a: 0,
+      why: 'Vocabulary growth is one of the most consistent findings.' },
+    { q: 'Why is the link between reading and benefits hard to prove?', opts: ['Reading is too short to matter', 'Readers differ in other ways too', 'Scientists never study books'], a: 1,
+      why: 'Readers often differ in education, time and income.' },
+    { q: 'Why might screens affect sleep?', opts: ['They make you hungry', 'Bright light can keep the brain alert', 'They are too heavy'], a: 1,
+      why: 'Light from screens may signal the brain to stay awake.' }
+  ]);
+  buildQuiz('quiz2', 'Round 2: think it through', [
+    { q: 'A study finds readers sleep better. What is the first thing to check?', opts: ['Whether readers also differ in other habits', 'The color of the book cover', 'Whether the author is famous'], a: 0,
+      why: 'Readers may differ in income or routine, so other factors could explain the result.' },
+    { q: 'Which reading habit is most likely to last?', opts: ['Reading a book you dislike', 'Ten minutes a day on something you enjoy', 'One long session once a year'], a: 1,
+      why: 'Enjoyment and short, regular sessions make habits stick.' },
+    { q: 'What does "correlational" mean here?', opts: ['Two things happen together, without proof one causes the other', 'Two things are always equal', 'Something is proven by a single test'], a: 0,
+      why: 'Correlation shows a link, not necessarily cause.' }
+  ]);
+
+  // 7: fact or myth
+  const statements = [
+    { s: 'Reading regularly is linked to a larger vocabulary.', fact: true, why: 'Supported by a lot of research.' },
+    { s: 'Reading makes you dramatically more intelligent overnight.', fact: false, why: 'Myth. Benefits build gradually.' },
+    { s: 'Reading fiction can help people understand others\' feelings.', fact: true, why: 'Some studies support this, though effects vary.' },
+    { s: 'You must read a book every week to benefit at all.', fact: false, why: 'Myth. Small, regular reading still helps.' },
+    { s: 'A paper book is less likely than a bright screen to disrupt bedtime.', fact: true, why: 'Screen light is often linked to later sleep.' },
+    { s: 'Only expensive books give real benefits.', fact: false, why: 'Myth. Libraries and used books work just as well.' }
+  ];
+  let idx = 0, score = 0, streak = 0, bestStreak = 0, answered = false;
+  function showStatement() {
+    $('stmt').textContent = statements[idx].s;
+    $('gameFb').textContent = '';
+    answered = false;
+  }
+  function renderScore() {
+    $('gameScore').textContent = `Score ${score} · Streak ${streak} · Best streak ${bestStreak}`;
+  }
+  function answer(guess) {
+    if (answered) return;
+    answered = true;
+    const item = statements[idx];
+    const correct = guess === item.fact;
+    if (correct) { score++; streak++; bestStreak = Math.max(bestStreak, streak); }
+    else streak = 0;
+    $('gameFb').textContent = (correct ? 'Correct. ' : 'Not quite. ') + item.why;
+    renderScore();
+  }
+  $('btnFact').onclick = () => answer(true);
+  $('btnMyth').onclick = () => answer(false);
+  $('btnNext').onclick = () => { idx = (idx + 1) % statements.length; showStatement(); };
+  showStatement();
+  renderScore();
+
+  // 8: which reader are you
+  const answers = { a: null, b: null, c: null };
+  const readerTypes = {
+    Adventurer: 'You read for escape and wonder. Stories with new worlds keep you turning pages.',
+    Thinker: 'You read to understand how things work. Ideas and facts are your fuel.',
+    Feeler: 'You read to connect with people. Characters and emotions draw you in.',
+    Builder: 'You read to get better at things. Practical books give you a clear payoff.'
+  };
+  const choices = {
+    a: [['Follow a friend\'s recommendation', 'Feeler'], ['Browse for a cover that catches my eye', 'Adventurer'], ['Pick a topic I want to learn', 'Thinker'], ['Choose something tied to a goal', 'Builder']],
+    b: [['Before bed', 'Feeler'], ['On a commute', 'Adventurer'], ['At a desk, with notes nearby', 'Builder'], ['Anywhere quiet, with time to think', 'Thinker']],
+    c: [['A story that moves me', 'Feeler'], ['A world I have never seen', 'Adventurer'], ['A clear explanation of an idea', 'Thinker'], ['Something I can use this week', 'Builder']]
+  };
+  Object.keys(choices).forEach(group => {
+    const box = document.querySelector(`[data-q="${group}"]`);
+    choices[group].forEach(([label, type]) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = label;
+      b.onclick = () => {
+        answers[group] = type;
+        box.querySelectorAll('button').forEach(x => x.classList.remove('primary'));
+        b.classList.add('primary');
+        showReader();
+      };
+      box.appendChild(b);
+    });
+  });
+  function showReader() {
+    if (!answers.a || !answers.b || !answers.c) return;
+    const tally = {};
+    Object.values(answers).forEach(t => tally[t] = (tally[t] || 0) + 1);
+    const best = Object.keys(tally).reduce((x, y) => tally[x] >= tally[y] ? x : y);
+    $('readerResult').style.display = 'block';
+    $('readerResult').innerHTML = `<strong>You are The ${best}.</strong><br>${readerTypes[best]}`;
+  }
+</script>
+</body>
+</html>
